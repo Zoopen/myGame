@@ -1,6 +1,7 @@
 // 灵兽园：养成循环原型的页面。只做展示与操作，战斗结果全部来自 battle-core。
 import type { Element } from '@wanlinglu/battle-core';
 import { loadTables } from '@wanlinglu/data';
+import { Assets } from 'pixi.js';
 import { loadArt } from '../art.ts';
 import type { ArtPack } from '../art.ts';
 import { createBattlefield } from '../battlefield.ts';
@@ -960,7 +961,7 @@ function forgeView() {
               'div',
               { class: 'share' },
               h('img', { src: shared.url, alt: weapon.name + ' 分享图' }),
-              h('a', { href: shared.url, download: `万灵录-${weapon.name}.png` }, '保存图片'),
+              h('p', { class: 'sub' }, '手机上长按图片保存，电脑上右键另存。'),
             ),
         ),
       ),
@@ -1062,6 +1063,8 @@ function render() {
 }
 
 async function init() {
+  // 不用 worker 解码图片：打包成单文件、在受限的沙箱里打开时 worker 可能被拦。
+  Assets.setPreferences({ preferWorkers: false });
   art = await loadArt();
   for (const button of document.querySelectorAll<HTMLButtonElement>('.tabs button')) {
     button.onclick = () => {
@@ -1069,8 +1072,21 @@ async function init() {
       render();
     };
   }
-  document.getElementById('reset')!.onclick = () => {
-    if (!confirm('清空本机存档，从头开始？')) return;
+  // 页内二次确认：有些内嵌环境会忽略 confirm()。
+  const reset = document.getElementById('reset') as HTMLButtonElement;
+  let armed: ReturnType<typeof setTimeout> | undefined;
+  reset.onclick = () => {
+    if (!armed) {
+      reset.textContent = '再点一次，清空存档';
+      armed = setTimeout(() => {
+        armed = undefined;
+        reset.textContent = '重新开始';
+      }, 3000);
+      return;
+    }
+    clearTimeout(armed);
+    armed = undefined;
+    reset.textContent = '重新开始';
     save = newGame(crypto.getRandomValues(new Uint32Array(1))[0], tables);
     selectedPet = save.team[0];
     lastOutcome = undefined;
