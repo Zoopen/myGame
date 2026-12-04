@@ -254,6 +254,38 @@ describe('battle-spec §3、§7 状态跨回合结算', () => {
     },
   );
 
+  it.each([
+    { previous: -300, expected: -300 },
+    { previous: -50, expected: -100 },
+  ])(
+    '§7 同名减益刷新时保留效果更强的数值：原有 $previous‰ 再中 -100‰ 得 $expected‰',
+    ({ previous, expected }) => {
+      const config = loadTables();
+      config.statuses.push({
+        id: 'spd_down',
+        kind: 'debuff',
+        durationUnit: 'rounds',
+        maxStacks: 1,
+      });
+      const knock = config.skills.find((s) => s.id === 'zheng_knock')!;
+      knock.effects = [{ type: 'statMod', stat: 'spd', modPermille: -100, duration: 2 }];
+      const state = scene(
+        [{ species: 'zheng', slot: 0, level: 1 }],
+        'cangyan_wolf_king',
+        42,
+        config,
+      );
+      const enemy = state.units[1];
+      enemy.statuses = [
+        { id: 'spd_down', value: previous, remaining: 4, stacks: 1, sourceId: 'x' },
+      ];
+      const next = play(state, cast('player_0', knock.id, enemy.id));
+      expect(next.state.units[1].statuses).toMatchObject([
+        { id: 'spd_down', value: expected, remaining: 1 },
+      ]);
+    },
+  );
+
   it('鹿蜀谣刷新同名增益时取较大数值，速度次回合生效，过期后恢复原先手', () => {
     const state = scene(
       [
