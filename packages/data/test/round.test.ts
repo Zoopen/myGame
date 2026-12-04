@@ -97,10 +97,17 @@ describe('battle-spec §5 目标', () => {
     const single = { target: 'allySingle' as const };
     expect(selectTargets(board, hero, single, fox.id)).toEqual([fox]);
     expect(selectTargets(board, hero, single, enemy.id)).toEqual([]);
-    hero.hp = fox.hp = 60;
+    // spec §5：allyLowestHp 按生命比例选取，同比例取槽位小者。
+    expect([hero.stats.maxHp, fox.stats.maxHp]).toEqual([120, 90]);
+    hero.hp = 60;
+    fox.hp = 45;
     expect(selectTargets(board, fox, skill('dew_spell'))).toEqual([hero]);
-    fox.hp = 59;
+    fox.hp = 44;
     expect(selectTargets(board, hero, skill('dew_spell'))).toEqual([fox]);
+    // 生命点数较低但满血的单位不会抢走治疗。
+    hero.hp = 100;
+    fox.hp = 90;
+    expect(selectTargets(board, hero, skill('dew_spell'))).toEqual([hero]);
     fox.alive = false;
     expect(selectTargets(board, hero, single, fox.id)).toEqual([hero]);
     expect(selectTargets(board, hero, single)).toEqual([hero]);
@@ -277,7 +284,7 @@ describe('battle-spec §3–5、§10 回合边界', () => {
     expect(state.rules.formations.player.dealtPermille.front).toBe(1000);
     expect(resolveRound(state, commands(state)).state.round).toBe(1);
   });
-  it('眩晕跳过行动并按次消耗，韧性依照当回合计数，跳过期间保留原防御', () => {
+  it('眩晕跳过行动并按次消耗，韧性持续到下一回合结束，跳过期间保留原防御', () => {
     const state = scene();
     const hero = state.units[0];
     hero.defending = true;
@@ -291,9 +298,12 @@ describe('battle-spec §3–5、§10 回合边界', () => {
       sourceId: hero.id,
       value: 0,
       stacks: 1,
-      remaining: 1,
+      remaining: 2,
     });
-    expect(first.state.units[0]).toMatchObject({ statuses: [], defending: true });
+    expect(first.state.units[0]).toMatchObject({
+      statuses: [{ id: 'tenacity', remaining: 1 }],
+      defending: true,
+    });
     expect(first.events.filter((e) => e.t === 'Damage')).toHaveLength(0);
     const next = resolveRound(first.state, commands(first.state, attack(hero, state.units[2])));
     expect(next.state.units[0].defending).toBe(false);
