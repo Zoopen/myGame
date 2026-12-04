@@ -2,6 +2,8 @@ import type { BattleState, Command, Unit } from '@wanlinglu/battle-core';
 import type { Tables } from '@wanlinglu/data';
 import type { ArtPack } from './art.ts';
 import { OrderFlow } from './order-flow.ts';
+import { actionIcon, elementColors, iconSvg } from './icons.ts';
+import type { IconId } from './icons.ts';
 
 export function slotLabel(unit: Unit) {
   return unit.slot < 3 ? '前排' : '后排';
@@ -26,6 +28,13 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
   return node;
 }
 
+// 图标都是代码生成的固定 SVG，不含任何外部输入。
+function glyph(id: IconId, color: string, size: number, className = 'glyph') {
+  const span = el('span', className);
+  span.innerHTML = iconSvg(id, color, size);
+  return span;
+}
+
 function portrait(unit: Unit, tables: Tables, art: ArtPack) {
   const frame = el('span', 'portrait');
   const unitArt = art.units.get(unit.species);
@@ -39,7 +48,11 @@ function portrait(unit: Unit, tables: Tables, art: ArtPack) {
     frame.textContent = tables.species.find((s) => s.id === unit.species)!.name.slice(0, 1);
     frame.dataset.element = unit.element;
   }
-  return frame;
+  const seal = glyph(unit.element, '#fffcf3', 12, 'element-seal');
+  seal.style.background = elementColors[unit.element];
+  const wrap = el('span', 'portrait-wrap');
+  wrap.append(frame, seal);
+  return wrap;
 }
 
 function meter(className: string, value: number, max: number) {
@@ -93,7 +106,10 @@ export function renderCommandPanel(
     for (const action of actions) {
       const button = el('button', 'cmd-action');
       button.type = 'button';
-      button.append(el('span', '', action.id === 'basic_attack' ? '攻击' : action.name));
+      button.append(
+        glyph(actionIcon(action.id, tables), 'currentColor', 18),
+        el('span', 'cmd-name', action.id === 'basic_attack' ? '攻击' : action.name),
+      );
       if (action.detail) button.append(el('small', '', action.detail));
       button.disabled = action.commands.length === 0;
       button.setAttribute('aria-pressed', String(pending?.id === action.id));

@@ -5,6 +5,8 @@ import type { Tables } from '@wanlinglu/data';
 import type { ArtPack } from './art.ts';
 import { statusName } from './event-text.ts';
 import { bossTelegraphs } from './telegraph.ts';
+import { elementColors, iconSvg, statusIcon } from './icons.ts';
+import type { IconId } from './icons.ts';
 
 // 青绿宣纸配色，与 style.css 的变量保持一致。
 export const colors = {
@@ -332,6 +334,16 @@ export async function createBattlefield(
     const name = species.get(unit.species)?.name ?? unit.species;
     const nameplate = text(`${name}  Lv${unit.level}`, 13, colors.ink);
     nameplate.y = -16;
+    // 五行徽章：名字左侧的小圆章。
+    const seal = new Container();
+    seal.addChild(
+      new Graphics()
+        .circle(0, 0, 8)
+        .fill(Number.parseInt(elementColors[unit.element].slice(1), 16))
+        .stroke({ color: colors.gold, width: 1.2 }),
+      icon(unit.element, colors.paper, 11),
+    );
+    seal.position.set(-nameplate.width / 2 - 10, -16);
     const bars = new Graphics();
     const hpText = text('', 10, colors.ink, '600');
     hpText.y = 13;
@@ -339,7 +351,7 @@ export async function createBattlefield(
     statusRow.y = -36;
     const badge = new Container();
     badge.y = -58;
-    hud.addChild(nameplate, bars, hpText, statusRow, badge);
+    hud.addChild(nameplate, seal, bars, hpText, statusRow, badge);
     root.addChild(ring, shadow, body, shield, hud);
     root.eventMode = 'static';
     root.cursor = 'pointer';
@@ -363,18 +375,37 @@ export async function createBattlefield(
     };
   }
 
-  function chip(label: string, fill: number, color: number = colors.paper) {
+  // 代码绘制的线条图标，居中于原点。
+  function icon(id: IconId, color: number, size: number) {
+    const g = new Graphics().svg(iconSvg(id, '#' + color.toString(16).padStart(6, '0')));
+    g.scale.set(size / 24);
+    g.position.set(-size / 2, -size / 2);
+    return g;
+  }
+
+  function chip(label: string, fill: number, color: number = colors.paper, glyph?: IconId) {
     const c = new Container();
     const t = text(label, 11, color, '700');
     t.style.stroke = { color: fill, width: 0 };
-    const w = t.width + 12;
+    const iconSize = glyph ? 12 : 0;
+    const gap = glyph && label ? 3 : 0;
+    const w = Math.max(18, iconSize + gap + (label ? t.width : 0) + 10);
     c.addChild(
       new Graphics()
         .roundRect(-w / 2, -9, w, 18, 9)
         .fill(fill)
         .stroke({ color: colors.gold, width: 1, alpha: 0.8 }),
-      t,
     );
+    const left = -(iconSize + gap + (label ? t.width : 0)) / 2;
+    if (glyph) {
+      const g = icon(glyph, color, iconSize);
+      g.x = left;
+      c.addChild(g);
+    }
+    if (label) {
+      t.x = left + iconSize + gap + t.width / 2;
+      c.addChild(t);
+    } else t.destroy();
     return c;
   }
 
@@ -394,11 +425,11 @@ export async function createBattlefield(
 
     for (const child of view.statusRow.removeChildren()) child.destroy(destroyOwned);
     const statuses = unit.statuses.map((s) => {
-      if (s.id === 'shield') return chip('盾 ' + s.value, colors.gold);
-      if (s.id === 'burn') return chip('灼 ' + s.stacks, colors.vermilion);
-      return chip(statusName(s.id), colors.teal);
+      if (s.id === 'shield') return chip(String(s.value), colors.gold, colors.paper, 'shield');
+      if (s.id === 'burn') return chip(String(s.stacks), colors.vermilion, colors.paper, 'fire');
+      return chip('', colors.teal, colors.paper, statusIcon(s.id));
     });
-    if (unit.defending) statuses.push(chip('守', colors.pine));
+    if (unit.defending) statuses.push(chip('', colors.pine, colors.paper, 'defend'));
     let x = -(statuses.reduce((sum, c) => sum + c.width + 4, -4) / 2);
     for (const c of statuses) {
       c.x = x + c.width / 2;
