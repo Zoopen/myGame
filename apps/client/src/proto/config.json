@@ -453,6 +453,12 @@
       "bright": 100
     },
     {
+      "name": "天青",
+      "hue": 190,
+      "sat": 120,
+      "bright": 105
+    },
+    {
       "name": "鎏金",
       "hue": 30,
       "sat": 170,
@@ -475,28 +481,10 @@
         "light": 95
       },
       {
-        "name": "金棕",
-        "hue": 36,
-        "sat": 90,
-        "light": 95
-      },
-      {
-        "name": "鎏金",
-        "hue": 46,
-        "sat": 140,
-        "light": 110
-      },
-      {
-        "name": "霜白",
-        "hue": 0,
-        "sat": 8,
-        "light": 125
-      },
-      {
-        "name": "墨玄",
-        "hue": 220,
-        "sat": 15,
-        "light": 55
+        "name": "绛红",
+        "hue": 350,
+        "sat": 110,
+        "light": 72
       },
       {
         "name": "樱粉",
@@ -505,10 +493,58 @@
         "light": 112
       },
       {
-        "name": "绛红",
-        "hue": 350,
+        "name": "藕荷",
+        "hue": 300,
+        "sat": 35,
+        "light": 110
+      },
+      {
+        "name": "杏黄",
+        "hue": 40,
         "sat": 110,
-        "light": 75
+        "light": 110
+      },
+      {
+        "name": "鎏金",
+        "hue": 46,
+        "sat": 140,
+        "light": 108
+      },
+      {
+        "name": "金棕",
+        "hue": 30,
+        "sat": 80,
+        "light": 85
+      },
+      {
+        "name": "栗褐",
+        "hue": 20,
+        "sat": 60,
+        "light": 60
+      },
+      {
+        "name": "霜白",
+        "hue": 0,
+        "sat": 8,
+        "light": 125
+      },
+      {
+        "name": "银灰",
+        "hue": 210,
+        "sat": 12,
+        "light": 95
+      },
+      {
+        "name": "墨玄",
+        "hue": 220,
+        "sat": 15,
+        "light": 50
+      },
+      {
+        "name": "竹青",
+        "hue": 100,
+        "sat": 60,
+        "light": 95
       },
       {
         "name": "碧青",
@@ -521,6 +557,12 @@
         "hue": 205,
         "sat": 85,
         "light": 105
+      },
+      {
+        "name": "靛蓝",
+        "hue": 230,
+        "sat": 90,
+        "light": 75
       },
       {
         "name": "紫霞",
@@ -543,7 +585,11 @@
             "hue": [4, 42],
             "chroma": [0.3, 1],
             "light": [0.36, 0.95],
-            "baseHue": 20
+            "baseHue": 20,
+            "sample": {
+              "sat": 0.69,
+              "light": 0.58
+            }
           },
           {
             "id": "cream",
@@ -551,7 +597,11 @@
             "hue": [0, 60],
             "chroma": [0, 0.3],
             "light": [0.55, 1],
-            "baseHue": 28
+            "baseHue": 28,
+            "sample": {
+              "sat": 0.67,
+              "light": 0.82
+            }
           },
           {
             "id": "points",
@@ -559,7 +609,11 @@
             "hue": [0, 42],
             "chroma": [0.1, 1],
             "light": [0.06, 0.36],
-            "baseHue": 18
+            "baseHue": 18,
+            "sample": {
+              "sat": 0.51,
+              "light": 0.3
+            }
           },
           {
             "id": "deco",
@@ -567,7 +621,11 @@
             "hue": [60, 200],
             "chroma": [0.04, 1],
             "light": [0.1, 0.95],
-            "baseHue": 130
+            "baseHue": 130,
+            "sample": {
+              "sat": 0.21,
+              "light": 0.41
+            }
           }
         ],
         "protect": [

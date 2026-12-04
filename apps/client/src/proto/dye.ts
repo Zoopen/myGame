@@ -14,6 +14,8 @@ export interface DyePart {
   light: Range;
   /** 部位原本的主色相，改色时保留各像素相对它的偏移，留住明暗与笔触。 */
   baseHue: number;
+  /** 部位的平均饱和度与明度（HSL，0–1），用来在色板上显示染出来的真实颜色。 */
+  sample?: { sat: number; light: number };
 }
 
 /** 保护区域：相对图片宽高的椭圆，区域内不染（眼睛、铃铛等与毛色撞色的小部件）。 */

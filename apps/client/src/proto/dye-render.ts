@@ -68,12 +68,12 @@ export async function dyeImage(species: string, url: string, parts: Record<strin
   return out;
 }
 
-/** 色板圆点显示的近似颜色。 */
-export function swatchColor(c: PartColor) {
+/** 色板圆点：把部位的平均颜色按同一公式改色，点哪个颜色宠物就是哪个颜色。 */
+export function swatchColor(c: PartColor, sample = { sat: 0.6, light: 0.5 }) {
   const [r, g, b] = hslToRgb(
     c.hue,
-    Math.min(1, (0.6 * c.sat) / 100),
-    Math.min(0.88, Math.max(0.12, (0.5 * c.light) / 100)),
+    Math.min(1, (sample.sat * c.sat) / 100),
+    Math.min(1, (sample.light * c.light) / 100),
   );
   return `rgb(${r} ${g} ${b})`;
 }

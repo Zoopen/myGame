@@ -539,55 +539,23 @@ function teamPetsOf() {
   return save.team.map((id) => save.pets.find((p) => p.id === id)).filter((p): p is Pet => !!p);
 }
 
-let dyeFrame = 0;
+// 染色只用色板：点哪个颜色，宠物就染成哪个颜色。
 function partDyePanel(pet: Pet) {
   const spec = partDyeSpec(pet.species)!;
-  const url = art.units.get(pet.species)!.url;
-  const parts = (pet.parts ??= {});
+  const parts = pet.parts ?? {};
   const part = spec.parts.find((p) => p.id === selectedPart) ?? spec.parts[0];
   selectedPart = part.id;
-  const repaint = () => {
-    cancelAnimationFrame(dyeFrame);
-    dyeFrame = requestAnimationFrame(() => {
-      const imgs = document.querySelectorAll<HTMLImageElement>(
-        '.pet-hero .portrait img, .dye-preview .portrait img',
-      );
-      for (const img of imgs) applyParts(img, pet.species, url, { ...parts });
-    });
-  };
-  const commit = () => {
-    if (!hasParts(parts)) pet.parts = undefined;
+  const current = parts[part.id];
+  const choose = (color: PartColor | undefined) => {
+    const next = { ...parts };
+    if (color) next[part.id] = color;
+    else delete next[part.id];
+    pet.parts = hasParts(next) ? next : undefined;
     persist();
     render();
   };
-  const current = parts[part.id];
-  const slider = (
-    key: keyof PartColor,
-    label: string,
-    min: number,
-    max: number,
-    fallback: number,
-  ) =>
-    h(
-      'label',
-      {},
-      label,
-      h('input', {
-        type: 'range',
-        min,
-        max,
-        value: current?.[key] ?? fallback,
-        oninput: (e: Event) => {
-          const value = Number((e.target as HTMLInputElement).value);
-          parts[part.id] = {
-            ...(parts[part.id] ?? { hue: part.baseHue, sat: 100, light: 100 }),
-            [key]: value,
-          };
-          repaint();
-        },
-        onchange: commit,
-      }),
-    );
+  const same = (a: PartColor | undefined, b: PartColor) =>
+    !!a && a.hue === b.hue && a.sat === b.sat && a.light === b.light;
   return h(
     'div',
     { class: 'dye part-dye' },
@@ -596,12 +564,12 @@ function partDyePanel(pet: Pet) {
     h(
       'h3',
       {},
-      '分部位染色',
+      '染色',
       spec.mutant && pet.mutant && h('small', {}, `变异专属：异色·${spec.mutant.name}`),
     ),
     h(
       'div',
-      { class: 'part-tabs', role: 'tablist' },
+      { class: 'part-tabs', role: 'tablist', 'aria-label': '部位' },
       ...spec.parts.map((p) =>
         h(
           'button',
@@ -615,7 +583,8 @@ function partDyePanel(pet: Pet) {
             },
           },
           h('i', {
-            style: `background:${parts[p.id] ? swatchColor(parts[p.id]!) : 'transparent'}`,
+            class: parts[p.id] ? '' : 'orig',
+            style: parts[p.id] ? `background:${swatchColor(parts[p.id]!, p.sample)}` : '',
           }),
           p.name,
         ),
@@ -623,16 +592,14 @@ function partDyePanel(pet: Pet) {
     ),
     h(
       'div',
-      { class: 'swatches' },
+      { class: 'palette', role: 'radiogroup', 'aria-label': part.name + '的颜色' },
       h(
         'button',
         {
           type: 'button',
-          class: 'swatch' + (current ? '' : ' on'),
-          onclick: () => {
-            delete parts[part.id];
-            commit();
-          },
+          role: 'radio',
+          'aria-checked': String(!current),
+          onclick: () => choose(undefined),
         },
         h('i', { class: 'orig' }),
         '本色',
@@ -642,27 +609,15 @@ function partDyePanel(pet: Pet) {
           'button',
           {
             type: 'button',
-            class:
-              'swatch' +
-              (current &&
-              current.hue === c.hue &&
-              current.sat === c.sat &&
-              current.light === c.light
-                ? ' on'
-                : ''),
-            onclick: () => {
-              parts[part.id] = { hue: c.hue, sat: c.sat, light: c.light };
-              commit();
-            },
+            role: 'radio',
+            'aria-checked': String(same(current, c)),
+            onclick: () => choose({ hue: c.hue, sat: c.sat, light: c.light }),
           },
-          h('i', { style: `background:${swatchColor(c)}` }),
+          h('i', { style: `background:${swatchColor(c, part.sample)}` }),
           c.name,
         ),
       ),
     ),
-    slider('hue', '色相', 0, 359, part.baseHue),
-    slider('sat', '饱和', 0, 200, 100),
-    slider('light', '明度', 50, 150, 100),
     h(
       'div',
       { class: 'actions' },
@@ -672,7 +627,6 @@ function partDyePanel(pet: Pet) {
           {
             type: 'button',
             disabled: !pet.mutant,
-            title: pet.mutant ? '' : '洗练出变异后解锁',
             onclick: () => {
               pet.parts = structuredClone(spec.mutant!.colors);
               persist();
@@ -685,6 +639,7 @@ function partDyePanel(pet: Pet) {
         'button',
         {
           type: 'button',
+          disabled: !hasParts(pet.parts),
           onclick: () => {
             pet.parts = undefined;
             persist();
@@ -699,54 +654,35 @@ function partDyePanel(pet: Pet) {
 
 function dyePanel(pet: Pet) {
   if (partDyeSpec(pet.species) && art.units.has(pet.species)) return partDyePanel(pet);
-  const slider = (key: keyof Look, label: string, min: number, max: number) =>
-    h(
-      'label',
-      {},
-      label,
-      h('input', {
-        type: 'range',
-        min,
-        max,
-        value: pet.look[key],
-        oninput: (e: Event) => {
-          pet.look[key] = Number((e.target as HTMLInputElement).value);
-          const body = document.querySelector<HTMLElement>('.pet-hero .portrait .body');
-          if (body) body.style.filter = lookFilter(pet.look);
-        },
-        onchange: () => {
-          persist();
-          render();
-        },
-      }),
-    );
+  // 整体染色：色板上直接显示这只灵兽染完的样子。
+  const same = (p: { hue: number; sat: number; bright: number }) =>
+    pet.look.hue === p.hue && pet.look.sat === p.sat && pet.look.bright === p.bright;
   return h(
     'div',
     { class: 'dye' },
+    h('div', { class: 'dye-preview', 'aria-hidden': 'true' }, petPortrait(pet, 'lg')),
     h('h3', {}, '染色'),
     h(
       'div',
-      { class: 'presets' },
+      { class: 'palette thumbs', role: 'radiogroup', 'aria-label': '颜色' },
       ...cfg.dyePresets.map((p) =>
         h(
           'button',
           {
             type: 'button',
-            title: p.name,
+            role: 'radio',
+            'aria-checked': String(same(p)),
             onclick: () => {
               pet.look = { hue: p.hue, sat: p.sat, bright: p.bright };
               persist();
               render();
             },
           },
-          h('i', { style: `filter:${lookFilter(p)}` }),
+          portrait(pet.species, { hue: p.hue, sat: p.sat, bright: p.bright }, 'sm'),
           p.name,
         ),
       ),
     ),
-    slider('hue', '色相', 0, 359),
-    slider('sat', '饱和', 0, 200),
-    slider('bright', '明度', 50, 150),
   );
 }
 
