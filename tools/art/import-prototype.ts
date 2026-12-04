@@ -1,13 +1,16 @@
-// 把原型《山海灵契》（game-01）的立绘与场景复制为本地美术包，仅供本机试玩。
-// 产物在 apps/client/public/art-local/，已被 .gitignore 忽略，不进入仓库（AGENTS.md 规则 8）。
+// 把本地美术复制为美术包，仅供本机试玩。来源有两个，后者覆盖前者：
+// 1. 原型《山海灵契》（game-01）的立绘与场景；
+// 2. art/incoming/ 下按 ID 命名的新图（docs/art-bible.md 第 6 节），立绘一律面朝左侧。
+// 产物在 apps/client/public/art-local/，两处都被 .gitignore 忽略，不进入仓库（AGENTS.md 规则 8）。
 // 用法：pnpm art:import [原型目录，默认 ../game-01]
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const source = resolve(root, process.argv[2] ?? '../game-01');
 const assets = join(source, 'public/assets');
+const incoming = join(root, 'art/incoming');
 const target = join(root, 'apps/client/public/art-local');
 
 // facing：原图中角色面朝的方向，战场按阵营决定是否水平翻转。
@@ -26,15 +29,17 @@ const scenes: Record<string, string> = {
   '1-3': 'scenes/scene-2.webp',
 };
 
-if (!existsSync(assets)) {
-  console.error(`找不到原型素材目录：${assets}`);
+if (!existsSync(assets) && !existsSync(incoming)) {
+  console.error(`找不到美术来源：${assets} 和 ${incoming} 都不存在`);
   process.exit(1);
 }
 const manifest = {
-  source: 'game-01 prototype (local only)',
+  source: 'local only: game-01 prototype + art/incoming',
   units: {} as Record<string, { src: string; facing: string }>,
   scenes: {} as Record<string, { src: string }>,
 };
+// 重新生成整个美术包，避免残留旧扩展名的文件。
+rmSync(target, { recursive: true, force: true });
 mkdirSync(join(target, 'units'), { recursive: true });
 mkdirSync(join(target, 'scenes'), { recursive: true });
 for (const [id, { file, facing }] of Object.entries(units)) {
@@ -47,7 +52,25 @@ for (const [id, file] of Object.entries(scenes)) {
   copyFileSync(join(assets, file), join(target, 'scenes', id + '.webp'));
   manifest.scenes[id] = { src: `scenes/${id}.webp` };
 }
+// art/incoming 里的新图：文件名即物种 ID 或关卡编号。
+const images = (dir: string) =>
+  existsSync(dir)
+    ? readdirSync(dir)
+        .filter((name) => ['.png', '.webp'].includes(extname(name).toLowerCase()))
+        .sort()
+    : [];
+let fresh = 0;
+for (const kind of ['units', 'scenes'] as const) {
+  for (const name of images(join(incoming, kind))) {
+    const id = name.slice(0, -extname(name).length);
+    const file = `${kind}/${id}${extname(name).toLowerCase()}`;
+    copyFileSync(join(incoming, kind, name), join(target, file));
+    if (kind === 'units') manifest.units[id] = { src: file, facing: 'left' };
+    else manifest.scenes[id] = { src: file };
+    fresh++;
+  }
+}
 writeFileSync(join(target, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(
-  `已导入 ${Object.keys(manifest.units).length} 张立绘、${Object.keys(manifest.scenes).length} 张场景到 ${target}`,
+  `已导入 ${Object.keys(manifest.units).length} 张立绘、${Object.keys(manifest.scenes).length} 张场景（其中 art/incoming 新图 ${fresh} 张）到 ${target}`,
 );
