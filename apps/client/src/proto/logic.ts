@@ -4,6 +4,7 @@ import { createBattle, createRng, resolveRound } from '@wanlinglu/battle-core';
 import type { BattleState, RoundEvent, Stats } from '@wanlinglu/battle-core';
 import type { Tables } from '@wanlinglu/data';
 import rawConfig from './config.json' with { type: 'json' };
+import type { DyeSpec, PartColor } from './dye.ts';
 
 export type ProtoConfig = typeof rawConfig;
 export const protoConfig: ProtoConfig = rawConfig;
@@ -35,6 +36,8 @@ export interface Pet {
   mutant: boolean;
   washFails: number;
   look: Look;
+  /** 分部位染色（仅限配置了 partDye 的物种），键为部位 id。设置后取代整体滤色。 */
+  parts?: Record<string, PartColor>;
   weapon?: number;
   row: 'front' | 'back';
 }
@@ -431,8 +434,21 @@ export function wash(
 export function acceptWash(save: Save, petId: number, result: WashResult) {
   const pet = save.pets.find((p) => p.id === petId);
   if (!pet) throw new Error('找不到灵兽');
+  const becameMutant = result.mutant && !pet.mutant;
   pet.apt = { ...result.apt };
   pet.mutant = result.mutant;
+  // 新变异的灵兽换上专属异色；之后玩家仍可自行染色。
+  const mutantLook = partDyeSpec(pet.species)?.mutant;
+  if (becameMutant && mutantLook) pet.parts = structuredClone(mutantLook.colors);
+}
+
+export type SpeciesDye = DyeSpec & { mutant?: { name: string; colors: Record<string, PartColor> } };
+
+export function partDyeSpec(
+  species: string,
+  cfg: ProtoConfig = protoConfig,
+): SpeciesDye | undefined {
+  return (cfg.partDye.species as unknown as Record<string, SpeciesDye | undefined>)[species];
 }
 
 export function forge(save: Save, cfg: ProtoConfig = protoConfig): Weapon {

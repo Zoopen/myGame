@@ -6,6 +6,8 @@ import { loadArt } from '../art.ts';
 import type { ArtPack } from '../art.ts';
 import { createBattlefield } from '../battlefield.ts';
 import { RoundPlayback } from '../playback.ts';
+import { cachedDye, dyeImage, hasParts, swatchColor } from './dye-render.ts';
+import type { PartColor } from './dye.ts';
 import {
   acceptWash,
   aptScore,
@@ -18,6 +20,7 @@ import {
   forge,
   itemNames,
   newGame,
+  partDyeSpec,
   petStats,
   power,
   protoConfig as cfg,
@@ -108,6 +111,7 @@ let washCandidate: { petId: number; result: WashResult } | undefined;
 let lastOutcome:
   { report?: BattleReport; rewards: Rewards; zone: string; count: number } | undefined;
 let busy = false;
+let selectedPart: string | undefined;
 
 function persist() {
   try {
@@ -132,23 +136,44 @@ function critterSvg(element: Element) {
     <path d="M8,-44 Q12,-39 16,-44" stroke="#2b2622" stroke-width="2" fill="none"/></svg>`;
 }
 
-function portrait(species: string, look: Look, extra = '') {
+// 分部位染色后的立绘异步生成，生成前先显示原图。
+function applyParts(
+  img: HTMLImageElement,
+  species: string,
+  url: string,
+  parts: Record<string, PartColor>,
+) {
+  const hit = cachedDye(species, parts);
+  if (hit) {
+    img.src = hit;
+    return;
+  }
+  img.src = url;
+  void dyeImage(species, url, parts).then((dyed) => {
+    if (img.dataset.want === JSON.stringify(parts)) img.src = dyed;
+  });
+  img.dataset.want = JSON.stringify(parts);
+}
+
+function portrait(species: string, look: Look, extra = '', parts?: Record<string, PartColor>) {
   const wrap = h('div', { class: 'portrait ' + extra });
   const unitArt = art.units.get(species);
   const body = h('div', { class: 'body' });
+  const dyed = unitArt && hasParts(parts) && partDyeSpec(species);
   if (unitArt) {
     const img = h('img', { src: unitArt.url, alt: '', draggable: 'false' });
     if (unitArt.facing === 'left') img.style.transform = 'scaleX(-1)';
+    if (dyed) applyParts(img, species, unitArt.url, parts!);
     body.append(img);
   } else body.innerHTML = critterSvg(elementOf(species));
-  body.style.filter = lookFilter(look);
+  if (!dyed) body.style.filter = lookFilter(look);
   wrap.append(body);
   return wrap;
 }
 
 function petPortrait(pet: Pet, extra = '') {
   const classes = [extra, pet.beast && 'is-beast', pet.mutant && 'is-mutant', 'q-' + pet.quality];
-  return portrait(pet.species, pet.look, classes.filter(Boolean).join(' '));
+  return portrait(pet.species, pet.look, classes.filter(Boolean).join(' '), pet.parts);
 }
 
 function chip(text: string, cls = '') {
@@ -278,7 +303,19 @@ async function watchBattle() {
   close.hidden = true;
   skip.hidden = false;
   try {
-    field ??= await createBattlefield(document.getElementById('watch-board')!, tables, art);
+    // 用出战灵兽的染色立绘重建战场（同一物种多只时以靠前的一只为准）。
+    const units = new Map(art.units);
+    for (const pet of [...teamPetsOf()].reverse()) {
+      const base = art.units.get(pet.species);
+      if (base && hasParts(pet.parts) && partDyeSpec(pet.species)) {
+        units.set(pet.species, { ...base, url: await dyeImage(pet.species, base.url, pet.parts) });
+      }
+    }
+    field?.destroy();
+    field = await createBattlefield(document.getElementById('watch-board')!, tables, {
+      ...art,
+      units,
+    });
     const zone = cfg.zones.find((z) => z.id === zoneId)!;
     field.setStage(zone.scene);
     const battle = fight(zoneId);
@@ -498,7 +535,170 @@ function aptBars(apt: Pet['apt'], compare?: Pet['apt']) {
   );
 }
 
+function teamPetsOf() {
+  return save.team.map((id) => save.pets.find((p) => p.id === id)).filter((p): p is Pet => !!p);
+}
+
+let dyeFrame = 0;
+function partDyePanel(pet: Pet) {
+  const spec = partDyeSpec(pet.species)!;
+  const url = art.units.get(pet.species)!.url;
+  const parts = (pet.parts ??= {});
+  const part = spec.parts.find((p) => p.id === selectedPart) ?? spec.parts[0];
+  selectedPart = part.id;
+  const repaint = () => {
+    cancelAnimationFrame(dyeFrame);
+    dyeFrame = requestAnimationFrame(() => {
+      const imgs = document.querySelectorAll<HTMLImageElement>(
+        '.pet-hero .portrait img, .dye-preview .portrait img',
+      );
+      for (const img of imgs) applyParts(img, pet.species, url, { ...parts });
+    });
+  };
+  const commit = () => {
+    if (!hasParts(parts)) pet.parts = undefined;
+    persist();
+    render();
+  };
+  const current = parts[part.id];
+  const slider = (
+    key: keyof PartColor,
+    label: string,
+    min: number,
+    max: number,
+    fallback: number,
+  ) =>
+    h(
+      'label',
+      {},
+      label,
+      h('input', {
+        type: 'range',
+        min,
+        max,
+        value: current?.[key] ?? fallback,
+        oninput: (e: Event) => {
+          const value = Number((e.target as HTMLInputElement).value);
+          parts[part.id] = {
+            ...(parts[part.id] ?? { hue: part.baseHue, sat: 100, light: 100 }),
+            [key]: value,
+          };
+          repaint();
+        },
+        onchange: commit,
+      }),
+    );
+  return h(
+    'div',
+    { class: 'dye part-dye' },
+    // 窄屏时大头像在上方滚走了，这里放一个吸顶预览，边选边看。
+    h('div', { class: 'dye-preview', 'aria-hidden': 'true' }, petPortrait(pet, 'lg')),
+    h(
+      'h3',
+      {},
+      '分部位染色',
+      spec.mutant && pet.mutant && h('small', {}, `变异专属：异色·${spec.mutant.name}`),
+    ),
+    h(
+      'div',
+      { class: 'part-tabs', role: 'tablist' },
+      ...spec.parts.map((p) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            role: 'tab',
+            'aria-selected': String(p.id === part.id),
+            onclick: () => {
+              selectedPart = p.id;
+              render();
+            },
+          },
+          h('i', {
+            style: `background:${parts[p.id] ? swatchColor(parts[p.id]!) : 'transparent'}`,
+          }),
+          p.name,
+        ),
+      ),
+    ),
+    h(
+      'div',
+      { class: 'swatches' },
+      h(
+        'button',
+        {
+          type: 'button',
+          class: 'swatch' + (current ? '' : ' on'),
+          onclick: () => {
+            delete parts[part.id];
+            commit();
+          },
+        },
+        h('i', { class: 'orig' }),
+        '本色',
+      ),
+      ...cfg.partDye.palette.map((c) =>
+        h(
+          'button',
+          {
+            type: 'button',
+            class:
+              'swatch' +
+              (current &&
+              current.hue === c.hue &&
+              current.sat === c.sat &&
+              current.light === c.light
+                ? ' on'
+                : ''),
+            onclick: () => {
+              parts[part.id] = { hue: c.hue, sat: c.sat, light: c.light };
+              commit();
+            },
+          },
+          h('i', { style: `background:${swatchColor(c)}` }),
+          c.name,
+        ),
+      ),
+    ),
+    slider('hue', '色相', 0, 359, part.baseHue),
+    slider('sat', '饱和', 0, 200, 100),
+    slider('light', '明度', 50, 150, 100),
+    h(
+      'div',
+      { class: 'actions' },
+      spec.mutant &&
+        h(
+          'button',
+          {
+            type: 'button',
+            disabled: !pet.mutant,
+            title: pet.mutant ? '' : '洗练出变异后解锁',
+            onclick: () => {
+              pet.parts = structuredClone(spec.mutant!.colors);
+              persist();
+              render();
+            },
+          },
+          pet.mutant ? `换上异色·${spec.mutant.name}` : `异色·${spec.mutant.name}（变异解锁）`,
+        ),
+      h(
+        'button',
+        {
+          type: 'button',
+          onclick: () => {
+            pet.parts = undefined;
+            persist();
+            render();
+          },
+        },
+        '全部恢复本色',
+      ),
+    ),
+  );
+}
+
 function dyePanel(pet: Pet) {
+  if (partDyeSpec(pet.species) && art.units.has(pet.species)) return partDyePanel(pet);
   const slider = (key: keyof Look, label: string, min: number, max: number) =>
     h(
       'label',
@@ -704,10 +904,16 @@ function petDetail(pet: Pet) {
               washCandidate = { petId: pet.id, result };
               persist();
               if (result.mutant) {
-                const preview = { ...pet, apt: result.apt, mutant: true };
+                const mutantLook = pet.mutant ? undefined : partDyeSpec(pet.species)?.mutant;
+                const preview = {
+                  ...pet,
+                  apt: result.apt,
+                  mutant: true,
+                  parts: mutantLook ? mutantLook.colors : pet.parts,
+                };
                 reveal(
                   `${pet.name} · 变异`,
-                  '洗练出异色资质',
+                  mutantLook ? `异色·${mutantLook.name}` : '洗练出异色资质',
                   h('div', { class: 'reveal-figure' }, petPortrait(preview, 'xl')),
                   'violet',
                 );
