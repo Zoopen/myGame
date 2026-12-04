@@ -1,170 +1,193 @@
-import { Application, Container, Graphics, Text } from 'pixi.js';
-import type { BattleState, RoundEvent, Side, Slot, Unit } from '@wanlinglu/battle-core';
+import { Application, Assets, Container, Graphics, Sprite, Text } from 'pixi.js';
+import type { Texture } from 'pixi.js';
+import type { BattleState, Element, RoundEvent, Side, Slot, Unit } from '@wanlinglu/battle-core';
 import type { Tables } from '@wanlinglu/data';
+import type { ArtPack } from './art.ts';
 import { statusName } from './event-text.ts';
+import { bossTelegraphs } from './telegraph.ts';
 
-const palette = {
-  player: { face: 0x416e61, top: 0x84a391, edge: 0x2e5048 },
-  enemy: { face: 0xad604b, top: 0xd49477, edge: 0x804739 },
+// 青绿宣纸配色，与 style.css 的变量保持一致。
+export const colors = {
+  paper: 0xf5f1e6,
+  ink: 0x243f37,
+  pine: 0x193f39,
+  teal: 0x276558,
+  jade: 0x5f9e86,
+  gold: 0xc99445,
+  vermilion: 0xb95732,
+  hp: 0x4f9a6e,
+  hpEnemy: 0xc4573a,
+  mp: 0x4a7fb0,
 };
-const paper = 0xf9f3e3;
-const mapInk = 0x8e8367;
-const serif = ['Songti SC', 'STSong', 'Noto Serif CJK SC', 'serif'];
-const slots = [0, 1, 2, 3, 4] as const;
+const serif = ['Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'serif'];
 const destroyOwned = { children: true, context: true, style: true };
 
+// 斜角对阵：我方在右下、敌方在左上，以场地中心点对称。
+// 每排沿「/」方向排开，前排靠近中心；lane 为槽位在排内的位置。
+// 中心略偏左，给右侧操作栏留出位置。
+export const fieldCenter = { x: 0.45, y: 0.62 };
+const rows = { front: { x: 0.13, y: 0.1 }, back: { x: 0.25, y: 0.19 } };
+const along = { x: 0.1, y: -0.08 };
+const lane = [0, -1, 1, -0.5, 0.5] as const;
+
 export function slotPosition(side: Side, slot: Slot, width: number, height: number) {
-  const column = slot < 3 ? 0.315 : 0.119;
-  const row = [0.21, 0.77, 0.49, 0.35, 0.63][slot];
-  return { x: width * (side === 'player' ? column : 1 - column), y: height * row };
+  const row = slot < 3 ? rows.front : rows.back;
+  const px = fieldCenter.x + row.x + lane[slot] * along.x;
+  const py = fieldCenter.y + row.y + lane[slot] * along.y;
+  const x = side === 'player' ? px : 2 * fieldCenter.x - px;
+  const y = side === 'player' ? py : 2 * fieldCenter.y - py;
+  // 纵深：画面越靠下越近。
+  const depth = Math.min(1, Math.max(0, (y - 0.35) / 0.5));
+  return { x: width * x, y: height * y, depth };
+}
+
+// 立绘在纵深 1、缩放 1 时的显示高度（像素）。人物最高，宠物约为人物的三分之二，首领最大。
+const heights: Record<string, number> = {
+  hero_wayfarer: 160,
+  jiuweihu: 107,
+  xuangui: 100,
+  lushu: 122,
+  bifang: 110,
+  zheng: 115,
+  qingya_ling: 84,
+  chisan_gu: 90,
+  cangyan_wolf_king: 172,
+};
+
+export function displayHeight(speciesId: string, boss: boolean) {
+  return heights[speciesId] ?? (boss ? 180 : 105);
 }
 
 export function pieceScale(width: number, height: number) {
-  return Math.min(1.28, width / 410, height / 345);
+  return Math.max(0.45, Math.min(1.35, width / 820, height / 470));
 }
 
 export function eventMarker(event: RoundEvent) {
   switch (event.t) {
     case 'Damage':
       if (!event.amount && event.absorbed)
-        return { unitId: event.targetId, text: '护盾 ' + event.absorbed, color: 0x856928 };
+        return { unitId: event.targetId, text: '护盾 ' + event.absorbed, color: colors.gold };
       return {
         unitId: event.targetId,
         text: (event.crit ? '暴击 ' : '') + '−' + event.amount,
-        color: 0xa14430,
+        color: event.crit ? 0xe0a030 : 0xd2462c,
+        big: event.crit,
       };
     case 'Heal':
-      return { unitId: event.targetId, text: '+' + event.amount, color: 0x347352 };
+      return { unitId: event.targetId, text: '+' + event.amount, color: 0x3f9b62 };
     case 'Death':
-      return { unitId: event.unitId, text: '退场', color: 0x615c51 };
+      return { unitId: event.unitId, text: '退场', color: 0x6f6a5e };
     case 'StatusApplied':
-      return { unitId: event.targetId, text: statusName(event.status), color: 0x88672a };
+      return { unitId: event.targetId, text: statusName(event.status), color: 0x9a7424 };
     case 'StatusResisted':
-      return { unitId: event.targetId, text: '抵抗', color: 0x88672a };
+      return { unitId: event.targetId, text: '抵抗', color: 0x9a7424 };
+    case 'ActionSkipped':
+      return event.reason === 'stun'
+        ? { unitId: event.actorId, text: '眩晕', color: 0x9a7424 }
+        : undefined;
+    case 'ActionFizzled':
+      return { unitId: event.actorId, text: '落空', color: 0x6f6a5e };
+    case 'CommandFallback':
+      return { unitId: event.actorId, text: '改用普攻', color: 0x6f6a5e };
     default:
       return undefined;
   }
 }
 
-function drawMap(g: Graphics, w: number, h: number) {
-  g.clear();
-  // 两角的等高线和阵眼均为程序绘制，不依赖外部地图素材。
-  for (const opposite of [false, true]) {
-    const x = (n: number) => (opposite ? 1 - n : n) * w;
-    const y = (n: number) => (opposite ? 1 - n : n) * h;
-    for (let i = 0; i < 10; i++) {
-      const d = i * 0.019;
-      g.moveTo(x(-0.02), y(0.31 + d))
-        .bezierCurveTo(x(0.07 + d), y(0.26 + d), x(0.04 + d), y(0.07 + d), x(0.12 + d), y(0.09 + d))
-        .bezierCurveTo(x(0.19 + d), y(0.14 + d), x(0.19 + d), y(0.02 + d), x(0.29 + d), y(-0.04))
-        .stroke({
-          color: mapInk,
-          alpha: i % 3 === 0 ? 0.23 : 0.12,
-          width: i % 3 === 0 ? 1.2 : 0.8,
-        });
-    }
-  }
+const elementColor: Record<Element, { body: number; belly: number; ear: number }> = {
+  fire: { body: 0xe58a5b, belly: 0xfbe2c8, ear: 0xc4573a },
+  water: { body: 0x76b5c4, belly: 0xe3f1ee, ear: 0x3f8193 },
+  wood: { body: 0x8cbf72, belly: 0xeef4d9, ear: 0x5b8f4b },
+  metal: { body: 0xd8c38a, belly: 0xfaf2da, ear: 0xa98d4e },
+  earth: { body: 0xb8946a, belly: 0xf2e3cc, ear: 0x7d5f3f },
+  none: { body: 0xe6d3b3, belly: 0xfbf3e4, ear: 0x9a7d5a },
+};
 
-  const cx = w / 2;
-  const cy = h * 0.49;
-  const r = Math.min(w * 0.062, h * 0.112);
-  for (let x = cx % 24; x < w; x += 24) {
-    for (let y = cy % 24; y < h; y += 24) g.circle(x, y, 0.7);
+// 没有立绘时的程序造型：圆滚滚的「灵兽团子」，按五行着色，面朝右侧。
+function drawCritter(element: Element, boss: boolean, hero: boolean) {
+  const c = elementColor[element];
+  const g = new Graphics();
+  const s = boss ? 1.25 : 1;
+  g.ellipse(-22 * s, -6, 12 * s, 8).fill(c.ear);
+  g.ellipse(20 * s, -6, 12 * s, 8).fill(c.ear);
+  if (boss) {
+    g.poly([-30, -96, -18, -128, -8, -100]).fill(0xe9e0c8);
+    g.poly([14, -100, 26, -130, 36, -94]).fill(0xe9e0c8);
+  } else {
+    g.poly([-34 * s, -70 * s, -40 * s, -108 * s, -12 * s, -84 * s]).fill(c.ear);
+    g.poly([10 * s, -86 * s, 34 * s, -110 * s, 32 * s, -70 * s]).fill(c.ear);
   }
-  g.fill({ color: mapInk, alpha: 0.3 });
-  for (let y = 10; y < h - 8; y += 9) g.moveTo(cx, y).lineTo(cx, Math.min(y + 3, h - 8));
-  g.stroke({ color: mapInk, width: 1, alpha: 0.33 });
-  g.circle(cx, cy, r)
-    .fill(paper)
-    .stroke({ color: mapInk, width: 1, alpha: 0.34 })
-    .circle(cx, cy, r * 0.8)
-    .stroke({ color: mapInk, width: 0.8, alpha: 0.4 })
-    .poly([
-      cx,
-      cy - r * 0.64,
-      cx + r * 0.2,
-      cy - r * 0.17,
-      cx + r * 0.57,
-      cy,
-      cx + r * 0.15,
-      cy + r * 0.16,
-      cx,
-      cy + r * 0.64,
-      cx - r * 0.15,
-      cy + r * 0.16,
-      cx - r * 0.57,
-      cy,
-      cx - r * 0.2,
-      cy - r * 0.17,
-    ])
-    .stroke({ color: mapInk, width: 1.2, alpha: 0.68 })
-    .poly([cx, cy - r * 0.39, cx + r * 0.105, cy, cx, cy + r * 0.39, cx - r * 0.105, cy])
-    .fill({ color: mapInk, alpha: 0.62 });
-
-  for (const side of ['player', 'enemy'] as const) {
-    for (const slot of slots) {
-      const { x, y } = slotPosition(side, slot, w, h);
-      const rx = Math.min(31, w * 0.048);
-      g.ellipse(x, y + 7, rx, rx * 0.39).stroke({ color: mapInk, alpha: 0.35, width: 0.9 });
-      g.circle(x, y + 7, 1.6).fill({ color: mapInk, alpha: 0.36 });
-    }
+  g.ellipse(0, -46 * s, 46 * s, 44 * s).fill(c.body);
+  g.ellipse(6 * s, -32 * s, 28 * s, 24 * s).fill(c.belly);
+  if (hero) g.circle(-6, -98, 13).fill(0x2c2a28).rect(-4, -88, 4, 8).fill(0xb95732);
+  for (const x of [-4, 24]) {
+    g.ellipse(x * s, -56 * s, 7 * s, 9 * s).fill(0x2b2622);
+    g.circle((x + 2.5) * s, -59 * s, 2.6 * s).fill(0xffffff);
   }
+  g.ellipse(-12 * s, -40 * s, 7 * s, 4 * s).fill({ color: 0xf08c7c, alpha: 0.55 });
+  g.ellipse(34 * s, -40 * s, 6 * s, 4 * s).fill({ color: 0xf08c7c, alpha: 0.55 });
+  g.moveTo(8 * s, -44 * s)
+    .quadraticCurveTo(12 * s, -39 * s, 16 * s, -44 * s)
+    .stroke({ color: 0x2b2622, width: 2 });
+  if (boss) g.ellipse(4, -78, 30, 10).fill({ color: 0x5b6f63, alpha: 0.5 });
+  return { view: g, height: 96 * s, facing: 'right' as const };
 }
 
-function label(parent: Container, value: string, y: number, size: number, fill: number) {
-  const text = new Text({
+interface UnitView {
+  unit: Unit;
+  root: Container;
+  body: Container;
+  shield: Graphics;
+  ring: Graphics;
+  hud: Container;
+  bars: Graphics;
+  hpText: Text;
+  statusRow: Container;
+  badge: Container;
+  bodyHeight: number;
+  home: { x: number; y: number };
+  phase: number;
+  dying: boolean;
+}
+
+interface Tween {
+  elapsed: number;
+  duration: number;
+  update(t: number): void;
+  done?(): void;
+}
+
+function text(value: string, size: number, fill: number, weight = '700') {
+  const t = new Text({
     text: value,
-    style: { fontFamily: serif, fontSize: size, fontWeight: '600', fill },
+    style: {
+      fontFamily: serif,
+      fontSize: size,
+      fontWeight: weight as '700',
+      fill,
+      stroke: { color: colors.paper, width: Math.max(3, size / 5), join: 'round' },
+    },
   });
-  text.anchor.set(0.5);
-  text.y = y;
-  parent.addChild(text);
-  return text;
+  t.anchor.set(0.5);
+  return t;
 }
 
-// 棋面与底座共用一套坐标，缩放时保留字与血条的相对位置。
-function drawUnit(unit: Unit, name: string, active: boolean) {
-  const view = new Container();
-  const stone = new Graphics();
-  view.addChild(stone);
-  const color = palette[unit.side];
-  const direction = unit.side === 'player' ? 1 : -1;
-  if (active) stone.ellipse(0, 11, 35, 14).stroke({ color: color.face, width: 2, alpha: 0.86 });
-  stone.ellipse(0, 13, 30, 10).fill({ color: color.edge, alpha: 0.17 });
-  // 刻字方印：顶面、朝向敌阵的侧面及正面。
-  stone.poly([-20, -21, -13, -28, 20, -28, 24, -23, 16, -17, -18, -17]).fill(color.top);
-  stone.poly([17, -18, 24, -23, 24, 9, 17, 15]).fill(color.edge);
-  stone.roundRect(-21, -21, 40, 38, 5).fill(color.face);
-  stone.roundRect(-17, -17, 32, 30, 3).stroke({ color: paper, width: 0.9, alpha: 0.6 });
-  stone.scale.x = direction;
-  label(view, name.slice(-1), -1, 21, paper);
+const ease = (t: number) => 1 - (1 - t) ** 3;
 
-  label(view, name, 31, 14, 0x3d4037);
-  const meter = new Graphics();
-  meter.roundRect(-21, 43, 42, 3, 1.5).fill({ color: color.edge, alpha: 0.18 });
-  if (unit.hp > 0)
-    meter.roundRect(-21, 43, (42 * unit.hp) / unit.stats.maxHp, 3, 1.5).fill(color.face);
-  view.addChild(meter);
-
-  unit.statuses.forEach((s, index) => {
-    const icon = new Container();
-    icon.x = (index - (unit.statuses.length - 1) / 2) * 19;
-    icon.y = -36;
-    view.addChild(icon);
-    icon.addChild(
-      new Graphics().roundRect(-9, -8, 18, 16, 3).fill(s.id === 'burn' ? 0x994b35 : 0x686142),
-    );
-    const name = statusName(s.id);
-    label(icon, name[0] + (s.stacks > 1 ? s.stacks : ''), 0, s.stacks > 1 ? 9 : 11, paper);
-  });
-  return view;
+export interface Battlefield {
+  setStage(stageId: string): void;
+  setSpeed(value: 1 | 2): void;
+  render(next: BattleState, event?: RoundEvent, playbackSpeed?: 1 | 2): void;
+  mark(targets: readonly string[], actorId?: string): void;
+  onPick(handler: (unitId: string) => void): void;
+  destroy(): void;
 }
 
-function clearLayer(layer: Container) {
-  for (const item of layer.removeChildren()) item.destroy(destroyOwned);
-}
-
-export async function createBattlefield(host: HTMLElement, tables: Tables) {
+export async function createBattlefield(
+  host: HTMLElement,
+  tables: Tables,
+  art: ArtPack,
+): Promise<Battlefield> {
   const app = new Application();
   await app.init({
     width: Math.max(1, host.clientWidth),
@@ -173,127 +196,480 @@ export async function createBattlefield(host: HTMLElement, tables: Tables) {
     autoDensity: true,
     antialias: true,
     backgroundAlpha: 0,
-    autoStart: false,
     preference: ['webgl', 'canvas'],
   });
   app.canvas.setAttribute('role', 'img');
-  app.canvas.setAttribute('aria-label', '双方阵位');
+  app.canvas.setAttribute('aria-label', '战场：双方阵位与战斗动画');
   host.appendChild(app.canvas);
-  const map = new Graphics();
+
+  const textures = new Map<string, Texture>();
+  await Promise.all(
+    [...art.units.values(), ...[...art.scenes.values()].map((url) => ({ url }))].map(
+      async ({ url }) => {
+        try {
+          textures.set(url, await Assets.load<Texture>(url));
+        } catch {
+          // 单个文件损坏或缺失时退回程序造型。
+        }
+      },
+    ),
+  );
+
+  const backdrop = new Container();
   const pieces = new Container();
   const effects = new Container();
-  app.stage.addChild(map, pieces, effects);
-  const names = new Map(tables.species.map((s) => [s.id, s.name]));
-  let state: BattleState | undefined;
-  let active: string | undefined;
-  let speed = 1;
-  const animations: {
-    view: Container;
-    startY: number;
-    travel: number;
-    duration: number;
-    elapsed: number;
-  }[] = [];
+  pieces.sortableChildren = true;
+  app.stage.addChild(backdrop, pieces, effects);
 
-  function scale() {
-    return pieceScale(app.screen.width, app.screen.height);
+  const species = new Map(tables.species.map((s) => [s.id, s]));
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const views = new Map<string, UnitView>();
+  const tweens: Tween[] = [];
+  let stageId = '';
+  let state: BattleState | undefined;
+  let speed = 1;
+  let clock = 0;
+  let marks: { targets: readonly string[]; actorId?: string } = { targets: [] };
+  let pick: ((unitId: string) => void) | undefined;
+
+  function animate(duration: number, update: (t: number) => void, done?: () => void) {
+    tweens.push({ elapsed: 0, duration, update, done });
   }
 
-  function drawPieces() {
-    clearLayer(pieces);
-    if (!state) return;
+  function drawBackdrop() {
+    for (const child of backdrop.removeChildren()) child.destroy(destroyOwned);
+    const { width: w, height: h } = app.screen;
+    const scene = art.scenes.get(stageId);
+    const texture = scene && textures.get(scene);
+    if (texture) {
+      const sprite = new Sprite(texture);
+      const cover = Math.max(w / texture.width, h / texture.height);
+      sprite.scale.set(cover);
+      sprite.anchor.set(0.5, 1);
+      sprite.position.set(w / 2, h);
+      backdrop.addChild(sprite);
+    } else {
+      // 程序绘制的青绿山水：天色、三层远山、雾带与草地。
+      const g = new Graphics();
+      const bands = 24;
+      for (let i = 0; i < bands; i++) {
+        const t = i / (bands - 1);
+        const mix = (a: number, b: number) =>
+          Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t) * 65536 +
+          Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t) * 256 +
+          Math.round((a & 255) * (1 - t) + (b & 255) * t);
+        g.rect(0, (h * 0.62 * i) / bands, w, (h * 0.62) / bands + 1).fill(mix(0xdfeee6, 0xf7f0de));
+      }
+      const ridge = (base: number, amp: number, color: number, alpha: number, seed: number) => {
+        const points: number[] = [0, h];
+        for (let x = 0; x <= 16; x++) {
+          const k = x / 16;
+          const y =
+            base -
+            amp * (0.55 + 0.45 * Math.sin(k * 7.1 + seed) * Math.cos(k * 3.3 + seed * 2)) -
+            amp * 0.35 * Math.abs(Math.sin(k * 13 + seed));
+          points.push(k * w, h * y);
+        }
+        points.push(w, h);
+        g.poly(points).fill({ color, alpha });
+      };
+      ridge(0.42, 0.2, 0x9cc4b2, 0.55, 1.3);
+      ridge(0.5, 0.16, 0x5f9e86, 0.6, 2.7);
+      g.rect(0, h * 0.46, w, h * 0.06).fill({ color: 0xffffff, alpha: 0.45 });
+      ridge(0.58, 0.08, 0x3f7a64, 0.7, 4.1);
+      g.rect(0, h * 0.56, w, h * 0.44).fill(0x9cc283);
+      g.ellipse(w / 2, h * 0.78, w * 0.62, h * 0.24).fill({ color: 0xb4d293, alpha: 0.8 });
+      for (let i = 0; i < 70; i++) {
+        const x = ((i * 977) % 1000) / 1000;
+        const y = 0.6 + (((i * 613) % 1000) / 1000) * 0.38;
+        g.moveTo(x * w, y * h)
+          .lineTo(x * w + 2, y * h - 7)
+          .stroke({ color: 0x5b8f4b, alpha: 0.45, width: 1.4 });
+      }
+      backdrop.addChild(g);
+    }
+    // 底部压暗一点，让角色与浮字更清楚。
+    const veil = new Graphics();
+    for (let i = 0; i < 12; i++) {
+      veil
+        .rect(0, h * (0.7 + i * 0.025), w, h * 0.025 + 1)
+        .fill({ color: colors.pine, alpha: 0.012 * i });
+    }
+    backdrop.addChild(veil);
+  }
+
+  function bodyFor(unit: Unit) {
+    const row = species.get(unit.species);
+    const boss = !!row?.isBoss;
+    const unitArt = art.units.get(unit.species);
+    const texture = unitArt && textures.get(unitArt.url);
+    if (texture) {
+      const sprite = new Sprite(texture);
+      sprite.anchor.set(0.5, 0.96);
+      const height = displayHeight(unit.species, boss);
+      sprite.scale.set(height / texture.height);
+      return { view: sprite as Container, height, facing: unitArt.facing, boss };
+    }
+    const critter = drawCritter(unit.element, boss, unit.species === 'hero_wayfarer');
+    const height = displayHeight(unit.species, boss);
+    critter.view.scale.set(height / critter.height);
+    return { ...critter, height, boss };
+  }
+
+  function createView(unit: Unit): UnitView {
+    const root = new Container();
+    const ring = new Graphics();
+    const shadow = new Graphics().ellipse(0, 0, 44, 13).fill({ color: colors.pine, alpha: 0.28 });
+    const body = new Container();
+    const { view, height, facing } = bodyFor(unit);
+    // 我方面朝左上的敌阵，敌方面朝右下。
+    const want = unit.side === 'player' ? 'left' : 'right';
+    view.scale.x *= facing === want ? 1 : -1;
+    body.addChild(view);
+    const shield = new Graphics();
+    const hud = new Container();
+    hud.y = -height - 14;
+    const name = species.get(unit.species)?.name ?? unit.species;
+    const nameplate = text(`${name}  Lv${unit.level}`, 13, colors.ink);
+    nameplate.y = -16;
+    const bars = new Graphics();
+    const hpText = text('', 10, colors.ink, '600');
+    hpText.y = 13;
+    const statusRow = new Container();
+    statusRow.y = -36;
+    const badge = new Container();
+    badge.y = -58;
+    hud.addChild(nameplate, bars, hpText, statusRow, badge);
+    root.addChild(ring, shadow, body, shield, hud);
+    root.eventMode = 'static';
+    root.cursor = 'pointer';
+    root.on('pointertap', () => pick?.(unit.id));
+    pieces.addChild(root);
+    return {
+      unit,
+      root,
+      body,
+      shield,
+      ring,
+      hud,
+      bars,
+      hpText,
+      statusRow,
+      badge,
+      bodyHeight: height,
+      home: { x: 0, y: 0 },
+      phase: unit.slot * 1.3 + (unit.side === 'enemy' ? 0.7 : 0),
+      dying: false,
+    };
+  }
+
+  function chip(label: string, fill: number, color: number = colors.paper) {
+    const c = new Container();
+    const t = text(label, 11, color, '700');
+    t.style.stroke = { color: fill, width: 0 };
+    const w = t.width + 12;
+    c.addChild(
+      new Graphics()
+        .roundRect(-w / 2, -9, w, 18, 9)
+        .fill(fill)
+        .stroke({ color: colors.gold, width: 1, alpha: 0.8 }),
+      t,
+    );
+    return c;
+  }
+
+  function updateView(view: UnitView, unit: Unit) {
+    view.unit = unit;
+    const w = 72;
+    const g = view.bars;
+    const hpColor = unit.side === 'player' ? colors.hp : colors.hpEnemy;
+    g.clear();
+    g.roundRect(-w / 2 - 2, -6, w + 4, 13, 4).fill({ color: colors.pine, alpha: 0.72 });
+    g.roundRect(-w / 2, -4, w, 6, 3).fill(0x3a4a42);
+    if (unit.hp > 0) g.roundRect(-w / 2, -4, (w * unit.hp) / unit.stats.maxHp, 6, 3).fill(hpColor);
+    g.roundRect(-w / 2, 3, w, 2.5, 1).fill(0x3a4a42);
+    if (unit.stats.maxMp > 0)
+      g.roundRect(-w / 2, 3, (w * unit.mp) / unit.stats.maxMp, 2.5, 1).fill(colors.mp);
+    view.hpText.text = `${unit.hp}/${unit.stats.maxHp}`;
+
+    for (const child of view.statusRow.removeChildren()) child.destroy(destroyOwned);
+    const statuses = unit.statuses.map((s) => {
+      if (s.id === 'shield') return chip('盾 ' + s.value, colors.gold);
+      if (s.id === 'burn') return chip('灼 ' + s.stacks, colors.vermilion);
+      return chip(statusName(s.id), colors.teal);
+    });
+    if (unit.defending) statuses.push(chip('守', colors.pine));
+    let x = -(statuses.reduce((sum, c) => sum + c.width + 4, -4) / 2);
+    for (const c of statuses) {
+      c.x = x + c.width / 2;
+      x += c.width + 4;
+      view.statusRow.addChild(c);
+    }
+
+    for (const child of view.badge.removeChildren()) child.destroy(destroyOwned);
+    const heavy = state && bossTelegraphs(state, tables).find((t) => t.unitId === unit.id);
+    if (heavy) {
+      const badge = chip('蓄势 · ' + heavy.skill, colors.vermilion, 0xffe7b8);
+      badge.scale.set(1.35);
+      view.badge.addChild(badge);
+    }
+
+    view.shield.clear();
+    if (unit.defending && unit.alive)
+      view.shield
+        .ellipse(0, -view.bodyHeight * 0.48, 56, view.bodyHeight * 0.56)
+        .stroke({ color: colors.gold, width: 3, alpha: 0.75 })
+        .fill({ color: 0xfff1c9, alpha: 0.12 });
+    drawRing(view);
+  }
+
+  function drawRing(view: UnitView) {
+    const g = view.ring;
+    g.clear();
+    const targeted = marks.targets.includes(view.unit.id);
+    const acting = marks.actorId === view.unit.id;
+    if (!view.unit.alive || (!targeted && !acting)) return;
+    const color = acting
+      ? colors.jade
+      : view.unit.side === 'enemy'
+        ? colors.vermilion
+        : colors.gold;
+    g.ellipse(0, 0, 54, 17).stroke({ color, width: 3, alpha: 0.9 });
+    g.ellipse(0, 0, 46, 13).fill({ color, alpha: 0.18 });
+  }
+
+  function layout() {
     const { width, height } = app.screen;
-    for (const unit of state.units) {
-      if (!unit.alive) continue;
-      const view = drawUnit(unit, names.get(unit.species) ?? unit.species, active === unit.id);
-      const { x, y } = slotPosition(unit.side, unit.slot, width, height);
-      view.position.set(x, y);
-      view.scale.set(scale());
-      pieces.addChild(view);
+    const scale = pieceScale(width, height);
+    for (const view of views.values()) {
+      const { x, y, depth } = slotPosition(view.unit.side, view.unit.slot, width, height);
+      view.home = { x, y };
+      view.root.position.set(x, y);
+      view.root.scale.set(scale * (0.72 + depth * 0.4));
+      view.root.zIndex = Math.round(y);
+      // 小屏上角色可以缩小，但头顶的名字、血条与标签保持可读。
+      view.hud.scale.set(Math.max(1, 0.78 / view.root.scale.y));
     }
   }
 
-  function clearEffects() {
-    animations.length = 0;
-    clearLayer(effects);
-    app.stop();
+  function sync(next: BattleState) {
+    const ids = next.units.map((u) => u.id).join();
+    if (ids !== [...views.keys()].join()) {
+      for (const view of views.values()) view.root.destroy(destroyOwned);
+      views.clear();
+      for (const unit of next.units) views.set(unit.id, createView(unit));
+      layout();
+    }
+    for (const unit of next.units) {
+      const view = views.get(unit.id)!;
+      updateView(view, unit);
+      if (!unit.alive && !view.dying) view.root.visible = false;
+      if (unit.alive) {
+        view.root.visible = true;
+        view.root.alpha = 1;
+        view.dying = false;
+      }
+    }
+  }
+
+  function float(unitId: string, value: string, color: number, big = false) {
+    const view = views.get(unitId);
+    if (!view) return;
+    const scale = view.root.scale.y;
+    const label = text(value, (big ? 30 : 22) * Math.max(0.8, scale), color, '900');
+    const startY = view.home.y - (view.bodyHeight * 0.75 + 10) * scale;
+    label.position.set(view.home.x + (Math.random() - 0.5) * 16, startY);
+    effects.addChild(label);
+    label.scale.set(big ? 1.6 : 1.2);
+    animate(
+      820,
+      (t) => {
+        label.y = startY - 46 * ease(t);
+        label.scale.set((big ? 1.6 : 1.2) - (big ? 0.6 : 0.2) * Math.min(1, t * 4));
+        label.alpha = t < 0.7 ? 1 : (1 - t) / 0.3;
+      },
+      () => label.destroy(destroyOwned),
+    );
+  }
+
+  function banner(value: string, color: number = colors.pine) {
+    const { width, height } = app.screen;
+    const label = text(value, Math.max(26, Math.min(48, width / 18)), color, '900');
+    label.position.set(width / 2, height * 0.3);
+    label.alpha = 0;
+    effects.addChild(label);
+    animate(
+      900,
+      (t) => {
+        label.alpha = t < 0.2 ? t / 0.2 : t > 0.75 ? (1 - t) / 0.25 : 1;
+        label.scale.set(0.9 + 0.1 * ease(Math.min(1, t * 3)));
+      },
+      () => label.destroy(destroyOwned),
+    );
+  }
+
+  function lunge(actorId: string, targetId?: string) {
+    const actor = views.get(actorId);
+    if (!actor) return;
+    const target = targetId ? views.get(targetId) : undefined;
+    const { x, y } = actor.home;
+    if (target && target.unit.side !== actor.unit.side) {
+      const dx = (target.home.x - x) * 0.42;
+      const dy = (target.home.y - y) * 0.42;
+      animate(
+        420,
+        (t) => {
+          const k = t < 0.45 ? ease(t / 0.45) : 1 - ease((t - 0.45) / 0.55);
+          actor.root.position.set(x + dx * k, y + dy * k);
+        },
+        () => actor.root.position.set(x, y),
+      );
+    } else {
+      animate(380, (t) => actor.root.position.set(x, y - Math.sin(Math.PI * t) * 18));
+    }
+  }
+
+  function hit(unitId: string, crit: boolean) {
+    const view = views.get(unitId);
+    if (!view) return;
+    view.body.tint = 0xff7a6a;
+    const { x } = view.home;
+    animate(
+      crit ? 320 : 240,
+      (t) => {
+        view.body.x = Math.sin(t * Math.PI * 6) * (crit ? 9 : 6) * (1 - t);
+        if (t > 0.5) view.body.tint = 0xffffff;
+      },
+      () => {
+        view.body.x = 0;
+        view.body.tint = 0xffffff;
+        view.root.x = x;
+      },
+    );
+    if (crit && !reduceMotion) {
+      animate(
+        220,
+        (t) => {
+          app.stage.x = (Math.random() - 0.5) * 8 * (1 - t);
+          app.stage.y = (Math.random() - 0.5) * 6 * (1 - t);
+        },
+        () => app.stage.position.set(0, 0),
+      );
+    }
+  }
+
+  function retire(unitId: string) {
+    const view = views.get(unitId);
+    if (!view) return;
+    view.dying = true;
+    view.root.visible = true;
+    const y = view.home.y;
+    animate(
+      620,
+      (t) => {
+        view.root.alpha = 1 - t;
+        view.root.y = y + 14 * t;
+      },
+      () => {
+        view.root.visible = false;
+        view.root.y = y;
+      },
+    );
   }
 
   app.ticker.add((ticker) => {
-    for (let i = animations.length - 1; i >= 0; i--) {
-      const frame = animations[i];
-      frame.elapsed += ticker.deltaMS * speed;
-      const t = Math.min(1, frame.elapsed / frame.duration);
-      frame.view.y = frame.startY + t * frame.travel;
-      frame.view.alpha = Math.min(1, (1 - t) * 2);
+    const ms = ticker.deltaMS * speed;
+    clock += ticker.deltaMS / 1000;
+    for (let i = tweens.length - 1; i >= 0; i--) {
+      const tween = tweens[i];
+      tween.elapsed += ms;
+      const t = Math.min(1, tween.elapsed / tween.duration);
+      tween.update(t);
       if (t === 1) {
-        frame.view.destroy(destroyOwned);
-        animations.splice(i, 1);
+        tweens.splice(i, 1);
+        tween.done?.();
       }
     }
-    if (!animations.length) app.stop();
+    if (reduceMotion) return;
+    // 待机呼吸：轻微上下伸缩，各单位错开相位。
+    for (const view of views.values()) {
+      if (!view.unit.alive) continue;
+      const breath = Math.sin(clock * 2.4 + view.phase);
+      view.body.scale.set(1 + breath * 0.012, 1 - breath * 0.018);
+      for (const c of view.badge.children) c.y = -Math.abs(Math.sin(clock * 3)) * 4;
+    }
   });
+
   function resize() {
     const w = Math.max(1, host.clientWidth);
     const h = Math.max(1, host.clientHeight);
     app.renderer.resize(w, h);
-    drawMap(map, w, h);
-    clearEffects();
-    drawPieces();
-    app.render();
+    drawBackdrop();
+    layout();
   }
-  resize();
   const observer = new ResizeObserver(() => {
     if (app.screen.width !== host.clientWidth || app.screen.height !== host.clientHeight) resize();
   });
   observer.observe(host);
+  resize();
 
   return {
-    setSpeed(value: 1 | 2) {
+    setStage(id) {
+      stageId = id;
+      for (const view of views.values()) view.root.destroy(destroyOwned);
+      views.clear();
+      for (const child of effects.removeChildren()) child.destroy(destroyOwned);
+      tweens.length = 0;
+      marks = { targets: [] };
+      drawBackdrop();
+    },
+    setSpeed(value) {
       speed = value;
     },
-    render(next: BattleState, event?: RoundEvent, playbackSpeed: 1 | 2 = 1) {
+    render(next, event, playbackSpeed = 1) {
       speed = playbackSpeed;
       state = next;
-      if (
-        event?.t === 'MpChange' ||
-        event?.t === 'CooldownChange' ||
-        event?.t === 'StatusDurationChanged'
-      )
-        return;
-      if (!event || event.t === 'RoundEnd' || event.t === 'RoundStart') active = undefined;
-      if (event?.t === 'ActionStart') active = event.actorId;
-      drawPieces();
-      if (!event) clearEffects();
-      const marker = event && eventMarker(event);
-      const unit = marker && state.units.find((u) => u.id === marker.unitId);
-      if (marker && unit) {
-        const point = slotPosition(unit.side, unit.slot, app.screen.width, app.screen.height);
-        if (event?.t === 'Death') {
-          const retiring = drawUnit(unit, names.get(unit.species) ?? unit.species, false);
-          retiring.position.set(point.x, point.y);
-          retiring.scale.set(scale());
-          effects.addChild(retiring);
-          animations.push({
-            view: retiring,
-            startY: point.y,
-            travel: 9,
-            duration: 420,
-            elapsed: 0,
-          });
-        }
-        const startY = point.y - scale() * 54;
-        const text = label(effects, marker.text, startY, Math.max(15, 19 * scale()), marker.color);
-        text.style.stroke = { color: paper, width: 3 };
-        text.x = point.x;
-        animations.push({ view: text, startY, travel: -16, duration: 560, elapsed: 0 });
-        app.start();
+      sync(next);
+      if (!event) return;
+      switch (event.t) {
+        case 'RoundStart':
+          marks = { targets: [] };
+          for (const view of views.values()) drawRing(view);
+          banner(`第 ${event.round} 回合`);
+          break;
+        case 'ActionStart':
+          marks = { targets: [], actorId: event.actorId };
+          for (const view of views.values()) drawRing(view);
+          lunge(event.actorId, 'targetId' in event.cmd ? event.cmd.targetId : undefined);
+          break;
+        case 'Damage':
+          hit(event.targetId, event.crit);
+          break;
+        case 'Death':
+          retire(event.unitId);
+          break;
+        case 'BattleEnd':
+          marks = { targets: [] };
+          for (const view of views.values()) drawRing(view);
+          banner(
+            { player: '胜 利', enemy: '败 北', draw: '平 局' }[event.result],
+            event.result === 'player' ? colors.teal : colors.vermilion,
+          );
+          break;
       }
-      app.render();
+      const marker = eventMarker(event);
+      if (marker && event.t !== 'Death')
+        float(marker.unitId, marker.text, marker.color, 'big' in marker && !!marker.big);
+    },
+    mark(targets, actorId) {
+      marks = { targets, actorId };
+      for (const view of views.values()) drawRing(view);
+    },
+    onPick(handler) {
+      pick = handler;
     },
     destroy() {
       observer.disconnect();
-      clearEffects();
       app.destroy({ removeView: true }, destroyOwned);
     },
   };

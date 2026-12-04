@@ -14,7 +14,8 @@
     "test": "vitest run",
     "sim": "node packages/sim/src/cli.ts",
     "data:validate": "node packages/data/src/validate.ts",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "art:import": "node tools/art/import-prototype.ts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

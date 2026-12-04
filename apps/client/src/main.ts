@@ -1,11 +1,14 @@
 import { resolveRound } from '@wanlinglu/battle-core';
 import type { BattleState, Command, RoundEvent } from '@wanlinglu/battle-core';
 import { loadTables } from '@wanlinglu/data';
+import { loadArt } from './art.ts';
 import { createBattlefield } from './battlefield.ts';
 import { Campaign } from './campaign.ts';
-import { renderCommandPanel, slotLabel } from './command-panel.ts';
+import { renderCommandPanel } from './command-panel.ts';
+import type { CommandPanel } from './command-panel.ts';
 import { createDemo, demoStageId, resolveDemoRound } from './demo.ts';
-import { describeEvent, statusName } from './event-text.ts';
+import { describeEvent } from './event-text.ts';
+import { bossTelegraphs } from './telegraph.ts';
 import { RoundPlayback } from './playback.ts';
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
@@ -17,7 +20,9 @@ const skip = element<HTMLButtonElement>('skip');
 const speedButton = element<HTMLButtonElement>('speed');
 const phase = element('phase');
 const log = element<HTMLOListElement>('log');
-const orders = element<HTMLFormElement>('orders');
+const orders = element('orders');
+// 焦点移到操作栏的第一个按钮（键盘操作时不丢焦点）。
+const focusOrders = () => orders.querySelector('button')?.focus({ preventScroll: true });
 const auto = element<HTMLInputElement>('auto-battle');
 const settlement = element('settlement');
 const next = element<HTMLButtonElement>('next');
@@ -34,51 +39,23 @@ async function init() {
   const campaign = new Campaign(tables);
   const names = new Map(tables.species.map((species) => [species.id, species.name]));
   element(demo ? 'demo-link' : 'battle-link').setAttribute('aria-current', 'page');
-  const field = await createBattlefield(element('board'), tables);
+  const art = await loadArt();
+  document.body.classList.toggle('has-art', art.units.size > 0);
+  const field = await createBattlefield(element('board'), tables, art);
   let state: BattleState;
   let initialSeed: number;
   let playing = false;
-  let readOrders: () => Command[];
+  let panel: CommandPanel | undefined;
+  field.onPick((unitId) => {
+    if (!playing && !orders.hidden) panel?.pick(unitId);
+  });
   let speed: 1 | 2 = 1;
   let events: readonly RoundEvent[] = [];
   let shown = 0;
 
-  const rows = new Map<string, HTMLElement>();
-  const template = element<HTMLTemplateElement>('unit-template');
-  function buildRoster() {
-    rows.clear();
-    element('player-units').replaceChildren();
-    element('enemy-units').replaceChildren();
-    for (const unit of state.units) {
-      const row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-      row.querySelector('.unit-name')!.textContent = names.get(unit.species)!;
-      row.querySelector('.unit-slot')!.textContent = slotLabel(unit);
-      element(unit.side + '-units').appendChild(row);
-      rows.set(unit.id, row);
-    }
-  }
-
   function render(frame: BattleState, event?: RoundEvent) {
     field.render(frame, event, speed);
-    element('round-number').textContent = String(frame.round).padStart(2, '0');
-    for (const unit of frame.units) {
-      const row = rows.get(unit.id)!;
-      row.classList.toggle('dead', !unit.alive);
-      row.querySelector('.hp')!.textContent = `生命 ${unit.hp}/${unit.stats.maxHp}`;
-      row.querySelector('.mp')!.textContent = `灵力 ${unit.mp}/${unit.stats.maxMp}`;
-      const bar = row.querySelector('progress')!;
-      bar.max = unit.stats.maxHp;
-      bar.value = unit.hp;
-      row.querySelector('.status')!.textContent = unit.alive
-        ? unit.statuses
-            .map((s) => {
-              if (s.id === 'shield') return `护盾 ${s.value}`;
-              if (s.id === 'burn') return `灼烧 ${s.stacks} 层`;
-              return statusName(s.id);
-            })
-            .join(' · ')
-        : '已阵亡';
-    }
+    element('round-number').textContent = String(Math.max(1, frame.round));
   }
 
   function record(event: RoundEvent, frame: BattleState) {
@@ -109,10 +86,17 @@ async function init() {
   });
 
   function planRound() {
-    readOrders = renderCommandPanel(element('order-list'), state, tables);
-    element('round-number').textContent = String(state.round + 1).padStart(2, '0');
+    const threat = bossTelegraphs(state, tables)[0];
+    element('round-number').textContent = String(state.round + 1);
     orders.hidden = false;
-    phase.textContent = '等待下令';
+    phase.textContent = '请下令';
+    panel = renderCommandPanel(orders, state, tables, art, {
+      onTargets: (targets, actorId) => field.mark(targets, actorId),
+      onSubmit: (commands) => void play(commands),
+      hint: threat
+        ? `${threat.name}正在蓄势，本回合会用${threat.skill}重击。防御可减半伤害。`
+        : undefined,
+    });
   }
 
   function showResult() {
@@ -137,7 +121,7 @@ async function init() {
     element('result-rounds').textContent = `共 ${state.round} 回合`;
     element('result-player').textContent = `我方存活 ${survivors('player')}`;
     element('result-enemy').textContent = `敌方存活 ${survivors('enemy')}`;
-    element('result-seed').textContent = `种子 ${initialSeed}`;
+    element('result-seed').textContent = `本场种子 ${initialSeed}`;
     if (newlyUnlocked.length) {
       element('result-unlock').textContent =
         '首通解锁：' + newlyUnlocked.map((id) => names.get(id)).join('、');
@@ -178,7 +162,7 @@ async function init() {
       skip.hidden = true;
       if (state.result) showResult();
       else planRound();
-      if (restoreFocus && !state.result) element('commit').focus({ preventScroll: true });
+      if (restoreFocus && !state.result) focusOrders();
       if (restoreFocus && demo) start.focus({ preventScroll: true });
     } catch (error) {
       skip.hidden = true;
@@ -199,9 +183,9 @@ async function init() {
       : campaign.start(crypto.getRandomValues(new Uint32Array(1))[0]);
     initialSeed = state.rngState;
     document.title = `万灵录 · ${stage.name}`;
-    element('stage-name').textContent = stage.name;
-    element('stage-id').textContent = '关卡 ' + stage.id;
-    buildRoster();
+    element('stage-name').textContent = stage.name.replace('（首领）', '');
+    element('stage-id').textContent = stage.id + (stage.name.includes('首领') ? ' · 首领' : '');
+    field.setStage(stage.id);
     auto.checked = continueAuto;
     auto.disabled = demo;
     settlement.hidden = true;
@@ -222,10 +206,6 @@ async function init() {
     reset();
     if (demo) void play([]);
   };
-  orders.onsubmit = (event) => {
-    event.preventDefault();
-    if (!orders.hidden && !playing) void play(readOrders());
-  };
   auto.onchange = () => {
     if (playing) phase.textContent = auto.checked ? '下回合自动战斗' : '下回合等待下令';
     else if (auto.checked) void play([]);
@@ -233,13 +213,14 @@ async function init() {
   retry.onclick = () => {
     if (playing || !state.result) return;
     reset();
-    element('commit').focus({ preventScroll: true });
+    focusOrders();
   };
   next.onclick = () => {
     const continueAuto = auto.checked && !campaign.complete;
     if (playing || !state.result || !campaign.advance()) return;
     reset(continueAuto);
-    (continueAuto ? skip : element('commit')).focus({ preventScroll: true });
+    if (continueAuto) skip.focus({ preventScroll: true });
+    else focusOrders();
   };
   skip.onclick = () => playback.skip();
   speedButton.onclick = () => {

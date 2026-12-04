@@ -1,68 +1,142 @@
 import type { BattleState, Command, Unit } from '@wanlinglu/battle-core';
 import type { Tables } from '@wanlinglu/data';
-import { getRoundChoices } from './commands.ts';
+import type { ArtPack } from './art.ts';
+import { OrderFlow } from './order-flow.ts';
 
 export function slotLabel(unit: Unit) {
-  return `${unit.slot < 3 ? '前排' : '后排'} · ${unit.slot + 1} 号位`;
+  return unit.slot < 3 ? '前排' : '后排';
 }
 
-// 每行只持有本次指令阶段的合法选项。回合播放结束后，使用新状态重新建表。
-export function renderCommandPanel(host: HTMLElement, state: BattleState, tables: Tables) {
-  const template = document.querySelector<HTMLTemplateElement>('#order-template')!;
-  host.replaceChildren();
-  const reads = getRoundChoices(state, tables).map(({ actor, actions }) => {
-    const row = template.content.firstElementChild!.cloneNode(true) as HTMLFieldSetElement;
-    const name = tables.species.find((species) => species.id === actor.species)!.name;
-    row.querySelector('.actor-name')!.textContent = name;
-    row.querySelector('.actor-mp')!.textContent = `灵力 ${actor.mp}/${actor.stats.maxMp}`;
-    const inputs = row.querySelector('.actions')!;
-    const select = row.querySelector('select')!;
-    select.setAttribute('aria-label', name + '的目标');
-    const caption = row.querySelector('.target-label')!;
-    const fixed = row.querySelector<HTMLElement>('.fixed-target')!;
-    let selected = actions.find((action) => action.commands.length)!;
+export interface CommandPanel {
+  // 点击战场单位：选作当前角色的目标，未选招式时即普攻。
+  pick(unitId: string): void;
+}
 
-    function showTargets() {
-      const previous = select.value;
-      select.replaceChildren();
-      for (const cmd of selected.commands) {
-        if (!('targetId' in cmd) || !cmd.targetId) continue;
-        const unit = state.units.find((u) => u.id === cmd.targetId)!;
-        const species = tables.species.find((s) => s.id === unit.species)!;
-        select.add(new Option(`${species.name} · ${slotLabel(unit)}`, unit.id));
-      }
-      select.hidden = select.options.length === 0;
-      if (Array.from(select.options).some((o) => o.value === previous)) select.value = previous;
-      caption.textContent = select.hidden ? '目标' : selected.targetLabel;
-      fixed.hidden = !select.hidden;
-      fixed.textContent = select.hidden ? selected.targetLabel : '';
+interface Hooks {
+  // 可点选的目标与当前下令的角色，用于在战场上画光圈。
+  onTargets(targets: string[], actorId?: string): void;
+  onSubmit(commands: Command[]): void;
+  hint?: string;
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function portrait(unit: Unit, tables: Tables, art: ArtPack) {
+  const frame = el('span', 'portrait');
+  const unitArt = art.units.get(unit.species);
+  if (unitArt) {
+    const img = el('img');
+    img.src = unitArt.url;
+    img.alt = '';
+    if (unitArt.facing === 'right') img.classList.add('flip');
+    frame.append(img);
+  } else {
+    frame.textContent = tables.species.find((s) => s.id === unit.species)!.name.slice(0, 1);
+    frame.dataset.element = unit.element;
+  }
+  return frame;
+}
+
+function meter(className: string, value: number, max: number) {
+  const bar = el('span', 'meter ' + className);
+  const fill = el('span');
+  fill.style.width = `${max ? (100 * value) / max : 0}%`;
+  bar.append(fill);
+  return bar;
+}
+
+// 战斗界面内的操作栏：逐个角色下令，最后一个角色下完立即出招。
+export function renderCommandPanel(
+  host: HTMLElement,
+  state: BattleState,
+  tables: Tables,
+  art: ArtPack,
+  hooks: Hooks,
+): CommandPanel {
+  const flow = new OrderFlow(state, tables);
+  const name = (unit: Unit) => tables.species.find((s) => s.id === unit.species)!.name;
+
+  function draw() {
+    host.replaceChildren();
+    const current = flow.current;
+    if (!current) {
+      hooks.onTargets([]);
+      if (flow.choices.length) hooks.onSubmit([...flow.commands]);
+      else host.append(el('p', 'cmd-note', '本回合由队伍自行行动。'));
+      return;
     }
+    const { actor, actions } = current;
+    const head = el('header', 'cmd-head');
+    const title = el('div', 'cmd-title');
+    title.append(
+      el('strong', '', name(actor)),
+      el('small', '', `下令 ${flow.index + 1}/${flow.choices.length}`),
+    );
+    const vitals = el('div', 'cmd-vitals');
+    vitals.append(
+      meter('hp', actor.hp, actor.stats.maxHp),
+      meter('mp', actor.mp, actor.stats.maxMp),
+    );
+    title.append(vitals);
+    head.append(portrait(actor, tables, art), title);
+    host.append(head);
 
+    const pending = flow.awaiting;
+    const list = el('div', 'cmd-actions');
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', name(actor) + '的招式');
     for (const action of actions) {
-      const label = document.createElement('label');
-      label.className = 'action-choice';
-      const radio = document.createElement('input');
-      radio.type = 'radio';
-      radio.name = 'action-' + actor.id;
-      radio.value = action.id;
-      radio.checked = action === selected;
-      radio.disabled = action.commands.length === 0;
-      label.append(radio, action.name);
-      if (action.detail) {
-        const detail = document.createElement('small');
-        detail.textContent = action.detail;
-        label.append(detail);
-      }
-      radio.onchange = () => {
-        selected = action;
-        showTargets();
+      const button = el('button', 'cmd-action');
+      button.type = 'button';
+      button.append(el('span', '', action.id === 'basic_attack' ? '攻击' : action.name));
+      if (action.detail) button.append(el('small', '', action.detail));
+      button.disabled = action.commands.length === 0;
+      button.setAttribute('aria-pressed', String(pending?.id === action.id));
+      button.onclick = () => {
+        if (flow.choose(action.id)) draw();
       };
-      inputs.append(label);
+      list.append(button);
     }
-    showTargets();
-    host.append(row);
-    return (): Command => selected.commands[select.hidden ? 0 : select.selectedIndex];
-  });
-  if (!reads.length) host.textContent = '本回合由队伍自行行动。';
-  return () => reads.map((read) => read());
+    host.append(list);
+
+    // 目标也提供按钮，方便键盘操作和在小屏上点不准角色时使用。
+    const prompt = el('div', 'cmd-targets');
+    prompt.append(
+      el('p', 'cmd-prompt', pending ? `选择「${pending.name}」的目标` : '点敌人即攻击'),
+    );
+    for (const id of flow.targets()) {
+      const unit = state.units.find((u) => u.id === id)!;
+      const chip = el('button', 'cmd-target ' + unit.side);
+      chip.type = 'button';
+      chip.append(el('span', '', name(unit)), el('small', '', slotLabel(unit)));
+      chip.onclick = () => {
+        if (flow.pick(id)) draw();
+      };
+      prompt.append(chip);
+    }
+    host.append(prompt);
+
+    if (flow.index > 0 || pending) {
+      const back = el('button', 'cmd-back', pending ? '取消' : '撤回上一步');
+      back.type = 'button';
+      back.onclick = () => {
+        if (flow.back()) draw();
+      };
+      host.append(back);
+    }
+    if (hooks.hint) host.append(el('p', 'cmd-hint', hooks.hint));
+    hooks.onTargets(flow.targets(), actor.id);
+  }
+
+  draw();
+  return {
+    pick(unitId) {
+      if (flow.pick(unitId)) draw();
+    },
+  };
 }
