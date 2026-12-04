@@ -12,7 +12,10 @@ export function getLegalTargets(units: readonly Unit[], actor: Unit, skill: Targ
     .filter((unit) => unit.alive && (hostile ? unit.side !== actor.side : unit.side === actor.side))
     .sort((a, b) => a.slot - b.slot);
   if (skill.target === 'allyLowestHp') {
-    return candidates.sort((a, b) => a.hp - b.hp || a.slot - b.slot).slice(0, 1);
+    // 交叉相乘比较生命比例，避免除法；同比例取槽位小者。
+    return candidates
+      .sort((a, b) => a.hp * b.stats.maxHp - b.hp * a.stats.maxHp || a.slot - b.slot)
+      .slice(0, 1);
   }
   if (skill.target === 'enemySingle' && skill.range === 'melee') {
     const front = candidates.filter((unit) => unit.slot < 3);

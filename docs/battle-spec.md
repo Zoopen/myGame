@@ -55,6 +55,7 @@ type Command =
 ## 5. 目标规则
 
 - 目标类型：enemySingle、enemyAll、allySingle、allyAll、self、allyLowestHp。
+- **allyLowestHp**：选存活友方中生命比例（hp / maxHp）最低者，同比例取槽位小者。按比例而非点数，避免满血的低上限单位抢走治疗。
 - **前排保护**：近战单体攻击在对方前排有存活单位时，只能选前排目标；远程和群体技能不受限制。
 - **重定向**：行动时目标已死亡，改为合法目标中槽位最小的存活单位；没有合法目标则行动作废，发出 ActionFizzled。
 - 群体技能按槽位 0 到 4 的顺序依次结算每个目标。

@@ -100,15 +100,16 @@ describe('battle-spec §5、§8、§9 玩家自动战斗', () => {
     expect(() => resolveRound(result.state, [])).toThrow(/指令.*player_0/);
   });
 
-  it('自动治疗由存活友方的比例触发，甘露术仍遵守技能自带的最低生命点数目标', () => {
+  it('自动治疗由存活友方的比例触发，甘露术治疗生命比例最低的友方', () => {
     const start = scene();
     const [hero, fox] = start.units;
     hero.hp = 60;
     fox.stats.maxHp = 300;
     fox.hp = 90;
     hero.stats.spd = 250;
+    // 游历者 60/120 为 50%，九尾狐 90/300 为 30%：按比例治疗九尾狐。
     expect(action(resolveRound(start, [], auto), hero.id)).toEqual(
-      skill(hero.id, 'dew_spell', hero.id),
+      skill(hero.id, 'dew_spell', fox.id),
     );
     fox.hp = 0;
     fox.alive = false;

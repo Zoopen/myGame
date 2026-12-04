@@ -97,10 +97,17 @@ describe('battle-spec §5 目标', () => {
     const single = { target: 'allySingle' as const };
     expect(selectTargets(board, hero, single, fox.id)).toEqual([fox]);
     expect(selectTargets(board, hero, single, enemy.id)).toEqual([]);
-    hero.hp = fox.hp = 60;
+    // spec §5：allyLowestHp 按生命比例选取，同比例取槽位小者。
+    expect([hero.stats.maxHp, fox.stats.maxHp]).toEqual([120, 90]);
+    hero.hp = 60;
+    fox.hp = 45;
     expect(selectTargets(board, fox, skill('dew_spell'))).toEqual([hero]);
-    fox.hp = 59;
+    fox.hp = 44;
     expect(selectTargets(board, hero, skill('dew_spell'))).toEqual([fox]);
+    // 生命点数较低但满血的单位不会抢走治疗。
+    hero.hp = 100;
+    fox.hp = 90;
+    expect(selectTargets(board, hero, skill('dew_spell'))).toEqual([hero]);
     fox.alive = false;
     expect(selectTargets(board, hero, single, fox.id)).toEqual([hero]);
     expect(selectTargets(board, hero, single)).toEqual([hero]);
