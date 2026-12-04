@@ -1,0 +1,208 @@
+{
+  "_note": "养成循环原型的临时数值，只服务 proto.html 的体验验证，不属于正式规格；正式成长系统在 M2 规格中定义后再进 packages/data/tables。",
+  "starter": [
+    { "species": "jiuweihu", "quality": "ling", "row": "front" },
+    { "species": "xuangui", "quality": "fan", "row": "front" },
+    { "species": "lushu", "quality": "fan", "row": "back" }
+  ],
+  "teamSize": 4,
+  "aptitude": {
+    "stats": ["maxHp", "atk", "matk", "def", "mdef", "spd"],
+    "normal": [850, 1150],
+    "mutant": [1100, 1300],
+    "beast": [1050, 1250],
+    "washCost": { "marrow": 1 }
+  },
+  "zones": [
+    {
+      "id": "zhujing",
+      "name": "青竹小径",
+      "scene": "1-1",
+      "recommend": 1,
+      "enemies": [
+        { "species": "qingya_ling", "level": 1, "slot": 0 },
+        { "species": "qingya_ling", "level": 2, "slot": 1 }
+      ],
+      "exp": 40,
+      "lingshi": [4, 8],
+      "drops": [
+        { "item": "essence", "chancePermille": 250, "amount": [1, 1] },
+        { "item": "marrow", "chancePermille": 300, "amount": [1, 1] },
+        { "item": "blank", "chancePermille": 120, "amount": [1, 1] }
+      ]
+    },
+    {
+      "id": "songqiao",
+      "name": "松风石桥",
+      "scene": "1-2",
+      "recommend": 4,
+      "enemies": [
+        { "species": "chisan_gu", "level": 5, "slot": 0 },
+        { "species": "qingya_ling", "level": 5, "slot": 1 },
+        { "species": "qingya_ling", "level": 5, "slot": 3 }
+      ],
+      "exp": 110,
+      "lingshi": [8, 14],
+      "drops": [
+        { "item": "essence", "chancePermille": 350, "amount": [1, 2] },
+        { "item": "marrow", "chancePermille": 350, "amount": [1, 2] },
+        { "item": "blank", "chancePermille": 180, "amount": [1, 1] }
+      ]
+    },
+    {
+      "id": "guci",
+      "name": "苍岩古祠",
+      "scene": "1-3",
+      "recommend": 8,
+      "enemies": [
+        { "species": "cangyan_wolf_king", "level": 9, "slot": 0 },
+        { "species": "qingya_ling", "level": 8, "slot": 1 },
+        { "species": "chisan_gu", "level": 8, "slot": 3 }
+      ],
+      "exp": 320,
+      "lingshi": [14, 24],
+      "drops": [
+        { "item": "essence", "chancePermille": 450, "amount": [1, 3] },
+        { "item": "marrow", "chancePermille": 400, "amount": [1, 2] },
+        { "item": "blank", "chancePermille": 250, "amount": [1, 1] }
+      ]
+    },
+    {
+      "id": "kunlun",
+      "name": "昆仑墟",
+      "scene": "1-3",
+      "recommend": 13,
+      "enemies": [
+        { "species": "cangyan_wolf_king", "level": 14, "slot": 0 },
+        { "species": "cangyan_wolf_king", "level": 13, "slot": 1 },
+        { "species": "chisan_gu", "level": 14, "slot": 3 }
+      ],
+      "exp": 800,
+      "lingshi": [24, 40],
+      "drops": [
+        { "item": "essence", "chancePermille": 550, "amount": [2, 4] },
+        { "item": "marrow", "chancePermille": 450, "amount": [1, 3] },
+        { "item": "blank", "chancePermille": 300, "amount": [1, 2] }
+      ]
+    },
+    {
+      "id": "guixu",
+      "name": "归墟",
+      "scene": "1-3",
+      "recommend": 18,
+      "enemies": [
+        { "species": "cangyan_wolf_king", "level": 20, "slot": 0 },
+        { "species": "cangyan_wolf_king", "level": 19, "slot": 1 },
+        { "species": "cangyan_wolf_king", "level": 19, "slot": 2 },
+        { "species": "chisan_gu", "level": 20, "slot": 3 },
+        { "species": "chisan_gu", "level": 20, "slot": 4 }
+      ],
+      "exp": 1600,
+      "lingshi": [40, 70],
+      "drops": [
+        { "item": "essence", "chancePermille": 700, "amount": [3, 6] },
+        { "item": "marrow", "chancePermille": 500, "amount": [2, 4] },
+        { "item": "blank", "chancePermille": 400, "amount": [1, 2] }
+      ]
+    }
+  ],
+  "beasts": [
+    {
+      "id": "baize",
+      "name": "白泽",
+      "species": "lushu",
+      "cost": 40,
+      "look": { "hue": 0, "sat": 15, "bright": 125 },
+      "blurb": "通万物之情，知鬼神之事。"
+    },
+    {
+      "id": "xuanwu",
+      "name": "玄武",
+      "species": "xuangui",
+      "cost": 60,
+      "look": { "hue": 200, "sat": 140, "bright": 85 },
+      "blurb": "北方之灵，龟蛇合体，坚不可摧。"
+    },
+    {
+      "id": "qilin",
+      "name": "麒麟",
+      "species": "zheng",
+      "cost": 80,
+      "look": { "hue": 40, "sat": 160, "bright": 110 },
+      "blurb": "仁兽，不履生虫，不折生草。"
+    },
+    {
+      "id": "tianhu",
+      "name": "九尾天狐",
+      "species": "jiuweihu",
+      "cost": 100,
+      "look": { "hue": 280, "sat": 120, "bright": 115 },
+      "blurb": "青丘之上，九尾化天。"
+    },
+    {
+      "id": "yinglong",
+      "name": "应龙",
+      "species": "bifang",
+      "cost": 120,
+      "look": { "hue": 170, "sat": 130, "bright": 100 },
+      "blurb": "有翼之龙，蓄水以御蚩尤。"
+    },
+    {
+      "id": "fenghuang",
+      "name": "凤皇",
+      "species": "bifang",
+      "cost": 150,
+      "look": { "hue": 330, "sat": 170, "bright": 115 },
+      "blurb": "五采而文，见则天下安宁。"
+    }
+  ],
+  "gift": {
+    "everyWins": 25,
+    "pool": ["jiuweihu", "xuangui", "lushu", "bifang", "zheng"],
+    "qualityWeights": [
+      { "quality": "fan", "weight": 40 },
+      { "quality": "ling", "weight": 38 },
+      { "quality": "xian", "weight": 18 },
+      { "quality": "shen", "weight": 4 }
+    ]
+  },
+  "forge": {
+    "cost": { "blank": 1, "lingshi": 30 },
+    "tiers": [
+      { "id": "fan", "name": "凡品", "weight": 50, "affixes": 1 },
+      { "id": "ling", "name": "灵品", "weight": 32, "affixes": 2 },
+      { "id": "xian", "name": "仙品", "weight": 14, "affixes": 3 },
+      { "id": "shen", "name": "神品", "weight": 4, "affixes": 4 }
+    ],
+    "affixes": [
+      { "stat": "maxHp", "name": "生命", "max": 120 },
+      { "stat": "atk", "name": "物攻", "max": 24 },
+      { "stat": "matk", "name": "法攻", "max": 24 },
+      { "stat": "def", "name": "物防", "max": 20 },
+      { "stat": "mdef", "name": "法防", "max": 20 },
+      { "stat": "spd", "name": "速度", "max": 14 },
+      { "stat": "crit", "name": "暴击", "max": 8 }
+    ],
+    "minRollPermille": 300,
+    "perfectRollPermille": 900,
+    "names": {
+      "prefix": ["青锋", "赤霄", "玄冥", "昆吾", "龙渊", "太阿", "流云", "霜华"],
+      "suffix": ["剑", "铃", "扇", "环", "符", "钺"]
+    }
+  },
+  "enhance": {
+    "maxLevel": 10,
+    "lingshiPerLevel": 20,
+    "chancePermille": [1000, 900, 800, 700, 600, 500, 420, 350, 300, 250],
+    "bonusPermillePerLevel": 80
+  },
+  "dyePresets": [
+    { "name": "本色", "hue": 0, "sat": 100, "bright": 100 },
+    { "name": "霜白", "hue": 0, "sat": 15, "bright": 125 },
+    { "name": "墨玄", "hue": 0, "sat": 40, "bright": 65 },
+    { "name": "樱粉", "hue": 320, "sat": 120, "bright": 112 },
+    { "name": "碧青", "hue": 150, "sat": 130, "bright": 100 },
+    { "name": "鎏金", "hue": 30, "sat": 170, "bright": 112 },
+    { "name": "紫霞", "hue": 260, "sat": 130, "bright": 105 }
+  ]
+}
