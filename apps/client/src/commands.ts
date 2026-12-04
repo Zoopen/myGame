@@ -39,8 +39,7 @@ function targetChoices(units: Unit[], actor: Unit, id: string, skill: Targeting)
 
 export function getRoundChoices(state: BattleState, tables: Tables) {
   if (state.result) return [];
-  const rules = state.rules;
-  if (!rules) throw new Error('战斗缺少技能配置');
+  const { rules } = state;
   const actors = state.units
     .filter((u) => u.side === 'player' && u.alive && u.ai === 'manual')
     .sort((a, b) => a.slot - b.slot);

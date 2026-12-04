@@ -74,18 +74,10 @@ describe('battle-spec §3、§9 敌方 AI 与手动指令', () => {
     expect(action(result, 'enemy_0')).toEqual(attack('enemy_0', 'player_1'));
   });
 
-  it('缺少档案的旧快照仍可按完整指令结算，需要自动决策才报告缺失的档案', () => {
+  it('档案缺失时完整指令仍可结算，需要自动决策才报告缺失的档案', () => {
     const current = scene();
     const orders = current.units.map((u) => defend(u.id));
-    const setup = createStageSetup(tables, '1-2');
-    const old = createBattle(
-      {
-        ...setup,
-        tables: { ...tables, aiProfiles: tables.aiProfiles.map(({ id }) => ({ id })) },
-      },
-      42,
-    );
-    expect(old.rules?.aiProfiles).toBeUndefined();
+    const old = { ...current, rules: { ...current.rules, aiProfiles: [] } };
     const explicit = resolveRound(old, orders);
     const expected = resolveRound(current, orders);
     expect(explicit.events).toEqual(expected.events);

@@ -27,7 +27,7 @@ export function applySkillEffects(
   rng: { next(): number },
   events: RoundEvent[],
 ): Unit {
-  if (!skill.effects?.length) return target;
+  if (!skill.effects.length) return target;
   let statuses = target.statuses;
   for (const effect of skill.effects) {
     // 命中前消耗该目标的效果抽数，包括主伤害致死、免疫和必中的情况。

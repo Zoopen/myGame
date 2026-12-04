@@ -38,7 +38,7 @@ export function chooseAiCommand(
   rules: RoundRules,
   rng: { next(): number },
 ): Command {
-  const profile = rules.aiProfiles?.find((p) => p.id === profileId);
+  const profile = rules.aiProfiles.find((p) => p.id === profileId);
   if (!profile) throw new Error('缺少 AI 档案：' + profileId + '，请为 ' + actor.id + ' 提交指令');
 
   let cast: BattleSkill | undefined;

@@ -72,10 +72,9 @@ export interface AiProfile {
 }
 
 export interface RoundRules {
-  basicAttack: SkillPower & { effects?: readonly SkillEffect[] };
-  // 旧回合快照仅携带普攻定义。
-  skills?: readonly BattleSkill[];
-  aiProfiles?: readonly AiProfile[];
+  basicAttack: SkillPower & { effects: readonly SkillEffect[] };
+  skills: readonly BattleSkill[];
+  aiProfiles: readonly AiProfile[];
   formations: Record<Side, Formation>;
   statuses: readonly {
     id: string;
@@ -124,18 +123,17 @@ export interface BattleSetup {
     species: readonly SpeciesDefinition[];
     quality: readonly { id: string; permille: number }[];
     levels: readonly { level: number }[];
-    skills?: readonly (SkillPower & { id: string } & Partial<CastFields>)[];
-    formations?: readonly (Formation & { id: string })[];
-    statuses?: RoundRules['statuses'];
-    // T1–T6 的数据表只登记了档案 ID。
-    aiProfiles?: readonly ({ id: string } & Partial<AiProfile>)[];
+    skills: readonly BattleSkill[];
+    formations: readonly (Formation & { id: string })[];
+    statuses: RoundRules['statuses'];
+    aiProfiles: readonly AiProfile[];
   };
   player: readonly UnitSetup[];
   enemy: readonly UnitSetup[];
 }
 
 export interface BattleState {
-  rules?: RoundRules;
+  rules: RoundRules;
   result?: BattleResult;
   round: number;
   rngState: number;

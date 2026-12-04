@@ -7,7 +7,7 @@ type HitCommand = Exclude<Command, { type: 'defend' }>;
 
 export function availableSkill(id: string, actor: Unit, rules: RoundRules) {
   if (!actor.skills.includes(id) || (actor.cooldowns[id] ?? 0) !== 0) return undefined;
-  return rules.skills?.find((skill) => skill.id === id && skill.mpCost <= actor.mp);
+  return rules.skills.find((skill) => skill.id === id && skill.mpCost <= actor.mp);
 }
 
 export function resolveSkillAction(

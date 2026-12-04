@@ -145,8 +145,7 @@ export function resolveRound(
       state: { ...state, result: previousResult },
       events: [{ t: 'BattleEnd', result: previousResult, round: state.round }],
     };
-  const rules = state.rules;
-  if (!rules) throw new Error('缺少回合配置，请使用技能、阵型和状态表创建战斗');
+  const { rules } = state;
   const rng = createRng(state.rngState);
   const round = state.round + 1;
   const units = state.units.map((u) => ({ ...u })).sort(byPosition);

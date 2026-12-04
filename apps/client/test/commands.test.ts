@@ -96,7 +96,7 @@ describe('T11 / 战斗 §3、§5、§8–10 回合指令', () => {
       { species: 'jiuweihu', level: 1, slot: 1 },
       { species: 'xuangui', level: 1, slot: 2 },
     ]);
-    state.rules!.skills!.find((s) => s.id === 'dew_spell')!.target = 'allySingle';
+    state.rules.skills.find((s) => s.id === 'dew_spell')!.target = 'allySingle';
     state.units.find((u) => u.id === 'player_1')!.alive = false;
     expect(
       action(state, 'player_0', 'dew_spell').commands.map(

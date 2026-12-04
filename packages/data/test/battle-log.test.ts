@@ -100,20 +100,17 @@ describe('battle-spec §10–12 完整事件回放', () => {
     const second = resolveRound(first.state, [], { autoBattle: true });
     const log = JSON.parse(JSON.stringify([...first.events, ...second.events]));
     const base = { ...start };
-    delete base.rules;
     base.units = base.units.toReversed();
     const before = structuredClone(base);
     const restored = replayEvents(base, log);
     expect(restored.units[0].statuses).toContainEqual(
       expect.objectContaining({ id: 'shield', value: 10 }),
     );
-    const expected = { ...second.state };
-    delete expected.rules;
-    expect(restored).toStrictEqual(expected);
+    expect(restored).toStrictEqual(second.state);
     expect(base).toStrictEqual(before);
-    expect(
-      resolveRound({ ...restored, rules: start.rules }, [], { autoBattle: true }),
-    ).toStrictEqual(resolveRound(second.state, [], { autoBattle: true }));
+    expect(resolveRound(restored, [], { autoBattle: true })).toStrictEqual(
+      resolveRound(second.state, [], { autoBattle: true }),
+    );
   });
 
   it('跳过眩晕保留防御，作废的技能解除原防御且不新设冷却', () => {
