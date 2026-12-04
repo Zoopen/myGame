@@ -120,7 +120,7 @@
     "element": "wood",
     "kind": "heal",
     "target": "allyLowestHp",
-    "powerPermille": 600,
+    "powerPermille": 3000,
     "mpCost": 8,
     "cooldown": 2,
     "effects": []
@@ -133,9 +133,9 @@
     "damageType": "physical",
     "range": "melee",
     "target": "enemySingle",
-    "powerPermille": 1300,
+    "powerPermille": 2400,
     "mpCost": 0,
-    "cooldown": 2,
+    "cooldown": 3,
     "effects": []
   },
   {

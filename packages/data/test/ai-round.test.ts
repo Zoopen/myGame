@@ -35,8 +35,11 @@ describe('battle-spec §3、§9 敌方 AI 与手动指令', () => {
     expect(action(first, 'enemy_3')).toEqual(attack('enemy_3', 'player_0'));
     const second = resolveRound(first.state, manual(first.state));
     expect(action(second, 'enemy_0')).toEqual(attack('enemy_0', 'player_0'));
+    // data-spec §5：扑咬冷却 3，第 1、4 回合施放，其间普攻。
     const third = resolveRound(second.state, manual(second.state));
-    expect(action(third, 'enemy_0')).toEqual(skill('enemy_0', 'bite', 'player_0'));
+    expect(action(third, 'enemy_0')).toEqual(attack('enemy_0', 'player_0'));
+    const fourth = resolveRound(third.state, manual(third.state));
+    expect(action(fourth, 'enemy_0')).toEqual(skill('enemy_0', 'bite', 'player_0'));
   });
 
   it('赤伞菇按回合开始时的伤势决策，冷却中或灵力不足就普攻', () => {

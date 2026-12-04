@@ -8,7 +8,7 @@ describe('battle-spec §1–4、data-spec §2、§8 建战', () => {
   it.each([
     ['1-1', ['qingya_ling', 'qingya_ling'], [0, 1]],
     ['1-2', ['chisan_gu', 'qingya_ling', 'qingya_ling'], [0, 1, 3]],
-    ['1-3', ['cangyan_wolf_king', 'qingya_ling', 'qingya_ling'], [0, 3, 4]],
+    ['1-3', ['cangyan_wolf_king', 'qingya_ling'], [0, 3]],
   ] as const)('从正式配置建立 %s，保留阵营、等级和槽位', (stage, species, slots) => {
     const state = createBattle(createStageSetup(tables, stage), 0xffffffff);
     const player = state.units.filter((unit) => unit.side === 'player');
@@ -74,7 +74,7 @@ describe('battle-spec §1–4、data-spec §2、§8 建战', () => {
     const one = createBattle(reordered, 42);
     const two = createBattle(setup, 42);
     expect(one).toEqual(two);
-    expect(one.units.map((unit) => unit.slot)).toEqual([0, 1, 0, 3, 4]);
+    expect(one.units.map((unit) => unit.slot)).toEqual([0, 1, 0, 3]);
     one.units[0].skills.pop();
     one.units[0].cooldowns.basic_attack = 3;
     one.units[0].stats.maxHp = 1;
@@ -98,7 +98,8 @@ describe('battle-spec §1–4、data-spec §2、§8 建战', () => {
   it('玩家与敌人缺省品质时直接使用基础成长', () => {
     const { units } = createBattle(createStageSetup(tables, '1-3'), 0);
     expect(units[0].hp).toBe(120);
-    expect(units[2].hp).toBe(83);
+    // data-spec §3、§8：狼王 4 级生命 floor((135×10 + 135×3) / 10) = 175。
+    expect(units[2].hp).toBe(175);
     expect(units[3].mp).toBe(0);
   });
 

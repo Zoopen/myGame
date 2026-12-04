@@ -18,10 +18,22 @@ describe('M1 T9 / 架构 §6 无头模拟命令', () => {
     expect(result.stderr).toContain(`我方平均剩余生命 ${report.averageRemainingHp.toFixed(2)}`);
   });
 
+  it('M1.5：--policy smart 使用聪明玩家策略并在摘要中注明', () => {
+    const result = run('--stage', '1-1', '--runs', '2', '--policy', 'smart');
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual(simulateStage('1-1', 2, 0, 'smart'));
+    expect(result.stderr).toContain('策略 smart');
+  });
+
   it('无参数时复现里程碑示例的关卡与场数', () => {
     const result = run();
     expect(result.status, result.stderr).toBe(0);
-    expect(JSON.parse(result.stdout)).toMatchObject({ stageId: '1-3', runs: 1000, startSeed: 0 });
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      stageId: '1-3',
+      runs: 1000,
+      startSeed: 0,
+      policy: 'auto',
+    });
   });
 
   it.each([
@@ -32,6 +44,7 @@ describe('M1 T9 / 架构 §6 无头模拟命令', () => {
     ['--seed', ''],
     ['--stage', '1-99'],
     ['--unknown'],
+    ['--policy', 'greedy'],
   ])('错误输入 %j %j 退出失败并保持标准输出为空', (...args) => {
     const result = run(...args);
     expect(result.status).toBe(1);

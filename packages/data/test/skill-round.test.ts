@@ -44,8 +44,8 @@ describe('battle-spec §8 技能与冷却', () => {
       t: 'Heal',
       sourceId: 'player_0',
       targetId: 'player_1',
-      amount: 6,
-      hpAfter: 16,
+      amount: 30,
+      hpAfter: 40,
     });
     expect(first.state.units[0]).toMatchObject({ mp: 34, cooldowns: { dew_spell: 1 } });
     const second = cast(first.state, 'dew_spell', 'player_1');
@@ -61,8 +61,8 @@ describe('battle-spec §8 技能与冷却', () => {
       t: 'Heal',
       sourceId: 'player_0',
       targetId: 'player_1',
-      amount: 6,
-      hpAfter: 22,
+      amount: 30,
+      hpAfter: 70,
     });
     expect(third.state.units[0]).toMatchObject({ mp: 30, cooldowns: { dew_spell: 1 } });
     expect(start).toEqual(before);

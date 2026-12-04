@@ -49,13 +49,8 @@
       },
       {
         "species": "qingya_ling",
-        "level": 3,
+        "level": 1,
         "slot": 3
-      },
-      {
-        "species": "qingya_ling",
-        "level": 3,
-        "slot": 4
       }
     ],
     "expPerEnemy": 26
