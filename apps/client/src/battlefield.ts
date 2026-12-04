@@ -22,17 +22,40 @@ export const colors = {
 const serif = ['Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'serif'];
 const destroyOwned = { children: true, context: true, style: true };
 
-// 阵位：前排靠近中线，后排靠近两侧；同一列按纵深错落，越靠下越近、越大。
-const rowDepth = [0, 1, 0.5, 0.25, 0.75] as const;
+// 斜角对阵：我方在右下、敌方在左上，以场地中心点对称。
+// 每排沿「/」方向排开，前排靠近中心；lane 为槽位在排内的位置。
+// 中心略偏左，给右侧操作栏留出位置。
+export const fieldCenter = { x: 0.45, y: 0.62 };
+const rows = { front: { x: 0.13, y: 0.1 }, back: { x: 0.25, y: 0.19 } };
+const along = { x: 0.1, y: -0.08 };
+const lane = [0, -1, 1, -0.5, 0.5] as const;
 
 export function slotPosition(side: Side, slot: Slot, width: number, height: number) {
-  const depth = rowDepth[slot];
-  const column = slot < 3 ? 0.355 - depth * 0.035 : 0.17 - depth * 0.03;
-  return {
-    x: width * (side === 'player' ? column : 1 - column),
-    y: height * (0.6 + depth * 0.29),
-    depth,
-  };
+  const row = slot < 3 ? rows.front : rows.back;
+  const px = fieldCenter.x + row.x + lane[slot] * along.x;
+  const py = fieldCenter.y + row.y + lane[slot] * along.y;
+  const x = side === 'player' ? px : 2 * fieldCenter.x - px;
+  const y = side === 'player' ? py : 2 * fieldCenter.y - py;
+  // 纵深：画面越靠下越近。
+  const depth = Math.min(1, Math.max(0, (y - 0.35) / 0.5));
+  return { x: width * x, y: height * y, depth };
+}
+
+// 立绘在纵深 1、缩放 1 时的显示高度（像素）。人物最高，宠物约为人物的三分之二，首领最大。
+const heights: Record<string, number> = {
+  hero_wayfarer: 160,
+  jiuweihu: 107,
+  xuangui: 100,
+  lushu: 122,
+  bifang: 110,
+  zheng: 115,
+  qingya_ling: 84,
+  chisan_gu: 90,
+  cangyan_wolf_king: 172,
+};
+
+export function displayHeight(speciesId: string, boss: boolean) {
+  return heights[speciesId] ?? (boss ? 180 : 105);
 }
 
 export function pieceScale(width: number, height: number) {
@@ -283,11 +306,14 @@ export async function createBattlefield(
     if (texture) {
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5, 0.96);
-      const height = boss ? 190 : unit.species === 'hero_wayfarer' ? 160 : 138;
+      const height = displayHeight(unit.species, boss);
       sprite.scale.set(height / texture.height);
       return { view: sprite as Container, height, facing: unitArt.facing, boss };
     }
-    return { ...drawCritter(unit.element, boss, unit.species === 'hero_wayfarer'), boss };
+    const critter = drawCritter(unit.element, boss, unit.species === 'hero_wayfarer');
+    const height = displayHeight(unit.species, boss);
+    critter.view.scale.set(height / critter.height);
+    return { ...critter, height, boss };
   }
 
   function createView(unit: Unit): UnitView {
@@ -295,8 +321,9 @@ export async function createBattlefield(
     const ring = new Graphics();
     const shadow = new Graphics().ellipse(0, 0, 44, 13).fill({ color: colors.pine, alpha: 0.28 });
     const body = new Container();
-    const { view, height, facing, boss } = bodyFor(unit);
-    const want = unit.side === 'player' ? 'right' : 'left';
+    const { view, height, facing } = bodyFor(unit);
+    // 我方面朝左上的敌阵，敌方面朝右下。
+    const want = unit.side === 'player' ? 'left' : 'right';
     view.scale.x *= facing === want ? 1 : -1;
     body.addChild(view);
     const shield = new Graphics();
@@ -314,7 +341,6 @@ export async function createBattlefield(
     badge.y = -58;
     hud.addChild(nameplate, bars, hpText, statusRow, badge);
     root.addChild(ring, shadow, body, shield, hud);
-    if (boss) root.scale.set(1.05);
     root.eventMode = 'static';
     root.cursor = 'pointer';
     root.on('pointertap', () => pick?.(unit.id));
@@ -419,9 +445,7 @@ export async function createBattlefield(
       const { x, y, depth } = slotPosition(view.unit.side, view.unit.slot, width, height);
       view.home = { x, y };
       view.root.position.set(x, y);
-      view.root.scale.set(
-        scale * (0.86 + depth * 0.26) * (species.get(view.unit.species)?.isBoss ? 1.05 : 1),
-      );
+      view.root.scale.set(scale * (0.72 + depth * 0.4));
       view.root.zIndex = Math.round(y);
       // 小屏上角色可以缩小，但头顶的名字、血条与标签保持可读。
       view.hud.scale.set(Math.max(1, 0.78 / view.root.scale.y));

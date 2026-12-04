@@ -21,46 +21,42 @@
       </nav>
     </header>
     <main>
-      <section class="arena" aria-label="战场">
-        <div class="board" id="board"></div>
-        <div class="hud-top">
-          <div class="round-counter">第 <strong id="round-number">1</strong> 回合</div>
-          <span class="phase" id="phase" role="status">载入中</span>
-        </div>
-        <div class="hud-controls" id="controls">
-          <label class="auto-toggle" id="auto-control" hidden>
-            <input id="auto-battle" type="checkbox" role="switch" disabled /><span>自动</span>
-          </label>
-          <button type="button" id="speed" aria-pressed="false" aria-label="2 倍速" disabled>
-            2×
-          </button>
-          <button type="button" id="skip" hidden>跳过</button>
-          <button type="button" id="start" class="primary" hidden>开始演示</button>
-        </div>
-        <section class="settlement" id="settlement" aria-labelledby="result-title" hidden>
-          <div class="settlement-card">
-            <h2 id="result-title" tabindex="-1"></h2>
-            <ul id="result-detail">
-              <li id="result-rounds"></li>
-              <li id="result-player"></li>
-              <li id="result-enemy"></li>
-            </ul>
-            <p id="result-unlock" hidden></p>
-            <p class="seed" id="result-seed"></p>
-            <div class="buttons">
-              <button type="button" id="retry">再战本关</button>
-              <button type="button" class="primary" id="next" hidden></button>
-            </div>
+      <div class="stage">
+        <section class="arena" aria-label="战场">
+          <div class="board" id="board"></div>
+          <div class="hud-top">
+            <div class="round-counter">第 <strong id="round-number">1</strong> 回合</div>
+            <span class="phase" id="phase" role="status">载入中</span>
           </div>
+          <div class="hud-controls" id="controls">
+            <label class="auto-toggle" id="auto-control" hidden>
+              <input id="auto-battle" type="checkbox" role="switch" disabled /><span>自动</span>
+            </label>
+            <button type="button" id="speed" aria-pressed="false" aria-label="2 倍速" disabled>
+              2×
+            </button>
+            <button type="button" id="skip" hidden>跳过</button>
+            <button type="button" id="start" class="primary" hidden>开始演示</button>
+          </div>
+          <section class="settlement" id="settlement" aria-labelledby="result-title" hidden>
+            <div class="settlement-card">
+              <h2 id="result-title" tabindex="-1"></h2>
+              <ul id="result-detail">
+                <li id="result-rounds"></li>
+                <li id="result-player"></li>
+                <li id="result-enemy"></li>
+              </ul>
+              <p id="result-unlock" hidden></p>
+              <p class="seed" id="result-seed"></p>
+              <div class="buttons">
+                <button type="button" id="retry">再战本关</button>
+                <button type="button" class="primary" id="next" hidden></button>
+              </div>
+            </div>
+          </section>
         </section>
-      </section>
-      <form class="dock" id="orders" hidden>
-        <div class="dock-cards" id="order-list"></div>
-        <div class="dock-commit">
-          <p class="dock-hint" id="dock-hint">点招式，再点战场上的目标</p>
-          <button type="submit" class="primary commit" id="commit">出招</button>
-        </div>
-      </form>
+        <aside class="cmd-bar" id="orders" aria-label="下令" hidden></aside>
+      </div>
       <details class="record">
         <summary><span>战报</span><span class="log-count" id="log-count"></span></summary>
         <p id="empty-log">等待第一回合。</p>

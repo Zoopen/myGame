@@ -1,36 +1,71 @@
 import { describe, expect, it } from 'vitest';
-import { eventMarker, pieceScale, slotPosition } from '../src/battlefield.ts';
+import {
+  displayHeight,
+  eventMarker,
+  fieldCenter,
+  pieceScale,
+  slotPosition,
+} from '../src/battlefield.ts';
 
 describe('T10 / 战斗 §2、§11 战场表现', () => {
   it.each([
     [1180, 664],
     [780, 439],
     [360, 270],
-  ])('%i × %i 给双方保留十个镜像对称的独立阵位，全部落在下半场地面', (w, h) => {
+  ])('%i × %i 斜角对阵：我方在右下、敌方在左上，十个阵位以场地中心对称', (w, h) => {
     const positions = new Set<string>();
     for (const slot of [0, 1, 2, 3, 4] as const) {
       const player = slotPosition('player', slot, w, h);
       const enemy = slotPosition('enemy', slot, w, h);
-      expect(player.x + enemy.x).toBeCloseTo(w);
-      expect(player.y).toBe(enemy.y);
-      expect(player.x).toBeLessThan(w / 2);
-      expect(player.x).toBeGreaterThan(w * 0.1);
-      expect(player.y).toBeGreaterThan(h * 0.55);
-      expect(player.y).toBeLessThan(h * 0.92);
-      for (const point of [player, enemy]) positions.add(point.x + '/' + point.y);
+      expect(player.x + enemy.x).toBeCloseTo(2 * fieldCenter.x * w);
+      expect(player.y + enemy.y).toBeCloseTo(2 * fieldCenter.y * h);
+      expect(player.x).toBeGreaterThan(fieldCenter.x * w);
+      expect(player.y).toBeGreaterThan(fieldCenter.y * h);
+      expect(enemy.x).toBeLessThan(fieldCenter.x * w);
+      expect(enemy.y).toBeLessThan(fieldCenter.y * h);
+      for (const point of [player, enemy]) {
+        expect(point.x).toBeGreaterThan(w * 0.1);
+        // 右侧约 12% 留给操作栏。
+        expect(point.x).toBeLessThan(w * 0.84);
+        // 上方留出名字、血条与蓄势标签的位置。
+        expect(point.y).toBeGreaterThan(h * 0.38);
+        expect(point.y).toBeLessThan(h * 0.86);
+        positions.add(point.x + '/' + point.y);
+      }
     }
     expect(positions.size).toBe(10);
   });
 
-  it('前排比后排更靠近中线；纵深越大越靠下', () => {
+  it('前排比后排更靠近场地中心；同一排沿「/」方向排开；越靠下越近、越大', () => {
     const at = (slot: 0 | 1 | 2 | 3 | 4) => slotPosition('player', slot, 1000, 600);
+    // 与排垂直方向上离中心的距离（右下为正）。
+    const fromCenter = (p: { x: number; y: number }) =>
+      p.x / 1000 - fieldCenter.x + 1.25 * (p.y / 600 - fieldCenter.y);
     for (const front of [0, 1, 2] as const)
-      for (const back of [3, 4] as const) expect(at(front).x).toBeGreaterThan(at(back).x);
-    const byDepth = ([0, 3, 2, 4, 1] as const).map((slot) => at(slot));
-    for (let i = 1; i < byDepth.length; i++) {
-      expect(byDepth[i].depth).toBeGreaterThan(byDepth[i - 1].depth);
-      expect(byDepth[i].y).toBeGreaterThan(byDepth[i - 1].y);
-    }
+      for (const back of [3, 4] as const)
+        expect(fromCenter(at(front))).toBeLessThan(fromCenter(at(back)));
+    // 同排：越往右越靠上。
+    expect(at(1).x).toBeLessThan(at(0).x);
+    expect(at(0).x).toBeLessThan(at(2).x);
+    expect(at(1).y).toBeGreaterThan(at(0).y);
+    expect(at(0).y).toBeGreaterThan(at(2).y);
+    expect(at(3).x).toBeLessThan(at(4).x);
+    expect(at(3).y).toBeGreaterThan(at(4).y);
+    const all = ([0, 1, 2, 3, 4] as const).map(at).sort((a, b) => a.y - b.y);
+    for (let i = 1; i < all.length; i++) expect(all[i].depth).toBeGreaterThan(all[i - 1].depth);
+  });
+
+  it('立绘显示高度：人物高于宠物，首领最大，未知物种按默认高度', () => {
+    expect(displayHeight('hero_wayfarer', false)).toBeGreaterThan(displayHeight('jiuweihu', false));
+    expect(displayHeight('jiuweihu', false) / displayHeight('hero_wayfarer', false)).toBeCloseTo(
+      0.67,
+      1,
+    );
+    expect(displayHeight('cangyan_wolf_king', true)).toBeGreaterThan(
+      displayHeight('hero_wayfarer', false),
+    );
+    expect(displayHeight('unknown', false)).toBeGreaterThan(0);
+    expect(displayHeight('unknown', true)).toBeGreaterThan(displayHeight('unknown', false));
   });
 
   it('棋子缩放随画面变化并限制在可读范围内', () => {

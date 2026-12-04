@@ -20,7 +20,9 @@ const skip = element<HTMLButtonElement>('skip');
 const speedButton = element<HTMLButtonElement>('speed');
 const phase = element('phase');
 const log = element<HTMLOListElement>('log');
-const orders = element<HTMLFormElement>('orders');
+const orders = element('orders');
+// 焦点移到操作栏的第一个按钮（键盘操作时不丢焦点）。
+const focusOrders = () => orders.querySelector('button')?.focus({ preventScroll: true });
 const auto = element<HTMLInputElement>('auto-battle');
 const settlement = element('settlement');
 const next = element<HTMLButtonElement>('next');
@@ -84,18 +86,17 @@ async function init() {
   });
 
   function planRound() {
-    panel = renderCommandPanel(element('order-list'), state, tables, art, {
-      onChange: (targets, actorId) => field.mark(targets, actorId),
-    });
+    const threat = bossTelegraphs(state, tables)[0];
     element('round-number').textContent = String(state.round + 1);
     orders.hidden = false;
     phase.textContent = '请下令';
-    const threat = bossTelegraphs(state, tables)[0];
-    const hint = element('dock-hint');
-    hint.classList.toggle('warning', !!threat);
-    hint.textContent = threat
-      ? `${threat.name}正在蓄势：本回合会用${threat.skill}重击，防御可减半伤害`
-      : '点招式，再点战场上的目标';
+    panel = renderCommandPanel(orders, state, tables, art, {
+      onTargets: (targets, actorId) => field.mark(targets, actorId),
+      onSubmit: (commands) => void play(commands),
+      hint: threat
+        ? `${threat.name}正在蓄势，本回合会用${threat.skill}重击。防御可减半伤害。`
+        : undefined,
+    });
   }
 
   function showResult() {
@@ -161,7 +162,7 @@ async function init() {
       skip.hidden = true;
       if (state.result) showResult();
       else planRound();
-      if (restoreFocus && !state.result) element('commit').focus({ preventScroll: true });
+      if (restoreFocus && !state.result) focusOrders();
       if (restoreFocus && demo) start.focus({ preventScroll: true });
     } catch (error) {
       skip.hidden = true;
@@ -205,10 +206,6 @@ async function init() {
     reset();
     if (demo) void play([]);
   };
-  orders.onsubmit = (event) => {
-    event.preventDefault();
-    if (!orders.hidden && !playing && panel) void play(panel.read());
-  };
   auto.onchange = () => {
     if (playing) phase.textContent = auto.checked ? '下回合自动战斗' : '下回合等待下令';
     else if (auto.checked) void play([]);
@@ -216,13 +213,14 @@ async function init() {
   retry.onclick = () => {
     if (playing || !state.result) return;
     reset();
-    element('commit').focus({ preventScroll: true });
+    focusOrders();
   };
   next.onclick = () => {
     const continueAuto = auto.checked && !campaign.complete;
     if (playing || !state.result || !campaign.advance()) return;
     reset(continueAuto);
-    (continueAuto ? skip : element('commit')).focus({ preventScroll: true });
+    if (continueAuto) skip.focus({ preventScroll: true });
+    else focusOrders();
   };
   skip.onclick = () => playback.skip();
   speedButton.onclick = () => {

@@ -1,20 +1,22 @@
 import type { BattleState, Command, Unit } from '@wanlinglu/battle-core';
 import type { Tables } from '@wanlinglu/data';
 import type { ArtPack } from './art.ts';
-import { getRoundChoices } from './commands.ts';
+import { OrderFlow } from './order-flow.ts';
 
 export function slotLabel(unit: Unit) {
   return unit.slot < 3 ? '前排' : '后排';
 }
 
 export interface CommandPanel {
-  read(): Command[];
-  // 点击战场单位：交给当前选中的角色，不合法时交给第一个能选它的角色。
+  // 点击战场单位：选作当前角色的目标，未选招式时即普攻。
   pick(unitId: string): void;
 }
 
 interface Hooks {
-  onChange(targets: string[], actorId?: string): void;
+  // 可点选的目标与当前下令的角色，用于在战场上画光圈。
+  onTargets(targets: string[], actorId?: string): void;
+  onSubmit(commands: Command[]): void;
+  hint?: string;
 }
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, text?: string) {
@@ -26,12 +28,12 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
 
 function portrait(unit: Unit, tables: Tables, art: ArtPack) {
   const frame = el('span', 'portrait');
-  const url = art.units.get(unit.species)?.url;
-  if (url) {
+  const unitArt = art.units.get(unit.species);
+  if (unitArt) {
     const img = el('img');
-    img.src = url;
+    img.src = unitArt.url;
     img.alt = '';
-    if (art.units.get(unit.species)?.facing === 'left') img.classList.add('flip');
+    if (unitArt.facing === 'right') img.classList.add('flip');
     frame.append(img);
   } else {
     frame.textContent = tables.species.find((s) => s.id === unit.species)!.name.slice(0, 1);
@@ -48,7 +50,7 @@ function meter(className: string, value: number, max: number) {
   return bar;
 }
 
-// 每张卡只持有本次指令阶段的合法选项。回合播放结束后，使用新状态重新建表。
+// 战斗界面内的操作栏：逐个角色下令，最后一个角色下完立即出招。
 export function renderCommandPanel(
   host: HTMLElement,
   state: BattleState,
@@ -56,128 +58,85 @@ export function renderCommandPanel(
   art: ArtPack,
   hooks: Hooks,
 ): CommandPanel {
-  host.replaceChildren();
+  const flow = new OrderFlow(state, tables);
   const name = (unit: Unit) => tables.species.find((s) => s.id === unit.species)!.name;
-  let active = 0;
-  const cards = getRoundChoices(state, tables).map(({ actor, actions }, index) => {
-    const card = el('article', 'actor-card');
-    const head = el('header', 'actor-head');
-    const title = el('div', 'actor-title');
-    title.append(el('strong', '', name(actor)));
-    const vitals = el('div', 'actor-vitals');
+
+  function draw() {
+    host.replaceChildren();
+    const current = flow.current;
+    if (!current) {
+      hooks.onTargets([]);
+      if (flow.choices.length) hooks.onSubmit([...flow.commands]);
+      else host.append(el('p', 'cmd-note', '本回合由队伍自行行动。'));
+      return;
+    }
+    const { actor, actions } = current;
+    const head = el('header', 'cmd-head');
+    const title = el('div', 'cmd-title');
+    title.append(
+      el('strong', '', name(actor)),
+      el('small', '', `下令 ${flow.index + 1}/${flow.choices.length}`),
+    );
+    const vitals = el('div', 'cmd-vitals');
     vitals.append(
       meter('hp', actor.hp, actor.stats.maxHp),
-      el('small', '', `${actor.hp}/${actor.stats.maxHp}`),
       meter('mp', actor.mp, actor.stats.maxMp),
-      el('small', '', `灵 ${actor.mp}`),
     );
     title.append(vitals);
     head.append(portrait(actor, tables, art), title);
+    host.append(head);
 
-    const actionRow = el('div', 'action-row');
-    actionRow.setAttribute('role', 'group');
-    actionRow.setAttribute('aria-label', name(actor) + '的招式');
-    const targetRow = el('div', 'target-row');
-    card.append(head, actionRow, targetRow);
-
-    let selected = actions.find((a) => a.commands.length)!;
-    let targetIndex = 0;
-    const buttons = actions.map((action) => {
-      const button = el('button', 'action');
+    const pending = flow.awaiting;
+    const list = el('div', 'cmd-actions');
+    list.setAttribute('role', 'group');
+    list.setAttribute('aria-label', name(actor) + '的招式');
+    for (const action of actions) {
+      const button = el('button', 'cmd-action');
       button.type = 'button';
-      button.append(el('span', '', action.name));
+      button.append(el('span', '', action.id === 'basic_attack' ? '攻击' : action.name));
       if (action.detail) button.append(el('small', '', action.detail));
       button.disabled = action.commands.length === 0;
+      button.setAttribute('aria-pressed', String(pending?.id === action.id));
       button.onclick = () => {
-        selected = action;
-        targetIndex = 0;
-        active = index;
-        refresh();
+        if (flow.choose(action.id)) draw();
       };
-      actionRow.append(button);
-      return { action, button };
-    });
-
-    function targetOf(cmd: Command) {
-      return 'targetId' in cmd ? cmd.targetId : undefined;
+      list.append(button);
     }
+    host.append(list);
 
-    function showTargets() {
-      targetRow.replaceChildren();
-      const choosable = selected.commands.filter((cmd) => targetOf(cmd));
-      if (
-        !choosable.length ||
-        (selected.commands.length === 1 && !targetOf(selected.commands[0]))
-      ) {
-        targetRow.append(
-          el('span', 'target-caption', '目标'),
-          el('span', 'fixed', selected.targetLabel),
-        );
-        return;
-      }
-      targetRow.append(el('span', 'target-caption', selected.targetLabel));
-      selected.commands.forEach((cmd, i) => {
-        const unit = state.units.find((u) => u.id === targetOf(cmd))!;
-        const chip = el('button', 'target ' + unit.side);
-        chip.type = 'button';
-        chip.append(el('span', '', name(unit)), el('small', '', slotLabel(unit)));
-        chip.setAttribute('aria-pressed', String(i === targetIndex));
-        chip.onclick = () => {
-          targetIndex = i;
-          active = index;
-          refresh();
-        };
-        targetRow.append(chip);
-      });
+    // 目标也提供按钮，方便键盘操作和在小屏上点不准角色时使用。
+    const prompt = el('div', 'cmd-targets');
+    prompt.append(
+      el('p', 'cmd-prompt', pending ? `选择「${pending.name}」的目标` : '点敌人即攻击'),
+    );
+    for (const id of flow.targets()) {
+      const unit = state.units.find((u) => u.id === id)!;
+      const chip = el('button', 'cmd-target ' + unit.side);
+      chip.type = 'button';
+      chip.append(el('span', '', name(unit)), el('small', '', slotLabel(unit)));
+      chip.onclick = () => {
+        if (flow.pick(id)) draw();
+      };
+      prompt.append(chip);
     }
+    host.append(prompt);
 
-    return {
-      card,
-      actor,
-      read: (): Command => selected.commands[Math.min(targetIndex, selected.commands.length - 1)],
-      target: () => targetOf(selected.commands[targetIndex] ?? selected.commands[0]),
-      render() {
-        for (const { action, button } of buttons)
-          button.setAttribute('aria-pressed', String(action === selected));
-        showTargets();
-        card.classList.toggle('active', index === active);
-      },
-      // 当前招式能选中该单位时改选它，返回是否成功。
-      choose(unitId: string) {
-        const i = selected.commands.findIndex((cmd) => targetOf(cmd) === unitId);
-        if (i < 0) return false;
-        targetIndex = i;
-        active = index;
-        return true;
-      },
-      focus() {
-        active = index;
-      },
-    };
-  });
-
-  function refresh() {
-    for (const card of cards) card.render();
-    const targets = cards.map((c) => c.target()).filter((id): id is string => !!id);
-    hooks.onChange(targets, cards[active]?.actor.id);
+    if (flow.index > 0 || pending) {
+      const back = el('button', 'cmd-back', pending ? '取消' : '撤回上一步');
+      back.type = 'button';
+      back.onclick = () => {
+        if (flow.back()) draw();
+      };
+      host.append(back);
+    }
+    if (hooks.hint) host.append(el('p', 'cmd-hint', hooks.hint));
+    hooks.onTargets(flow.targets(), actor.id);
   }
 
-  for (const [index, card] of cards.entries()) {
-    card.card.addEventListener('focusin', () => {
-      if (active === index) return;
-      card.focus();
-      refresh();
-    });
-    host.append(card.card);
-  }
-  if (!cards.length) host.append(el('p', 'auto-note', '本回合由队伍自行行动。'));
-  refresh();
-
+  draw();
   return {
-    read: () => cards.map((card) => card.read()),
     pick(unitId) {
-      const order = [cards[active], ...cards.filter((_, i) => i !== active)];
-      if (order.some((card) => card?.choose(unitId))) refresh();
+      if (flow.pick(unitId)) draw();
     },
   };
 }

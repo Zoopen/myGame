@@ -298,8 +298,7 @@ summary:focus-visible,
   gap: 10px;
   margin-top: 18px;
 }
-.settlement button,
-.commit {
+.settlement button {
   min-height: 40px;
   padding: 8px 20px;
   border: 1px solid var(--line);
@@ -308,8 +307,7 @@ summary:focus-visible,
   color: var(--ink);
   cursor: pointer;
 }
-.settlement button.primary,
-.commit {
+.settlement button.primary {
   border-color: var(--vermilion);
   background: var(--vermilion);
   color: #fff7ea;
@@ -321,37 +319,152 @@ summary:focus-visible,
   }
 }
 
-/* 指令区 */
-.dock {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 14px;
-  align-items: stretch;
+/* 战斗界面内的操作栏：宽屏竖在战场右侧，窄屏放到战场下方。 */
+.stage {
+  position: relative;
+  min-width: 0;
 }
-.dock-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 12px;
-}
-.actor-card {
-  display: grid;
+.cmd-bar {
+  position: absolute;
+  top: 58px;
+  right: 12px;
+  z-index: 3;
+  max-height: calc(100% - 70px);
+  display: flex;
+  flex-direction: column;
   gap: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-  transition:
-    border-color 0.15s,
-    box-shadow 0.15s;
+  width: 152px;
+  padding: 12px 10px;
+  overflow-y: auto;
+  border: 1px solid rgb(201 148 69 / 0.75);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(25 63 57 / 0.9), rgb(25 63 57 / 0.78));
+  box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.6);
+  color: var(--paper);
+  backdrop-filter: blur(3px);
+  animation: fade-in 0.18s ease-out;
 }
-.actor-card.active {
-  border-color: var(--jade);
-  box-shadow: 0 0 0 3px rgb(95 158 134 / 0.2);
+.cmd-bar[hidden] {
+  display: none;
 }
-.actor-head {
+.cmd-head {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+}
+.cmd-title {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+.cmd-title strong {
+  font: 700 15px/1.2 var(--serif);
+  letter-spacing: 0.06em;
+}
+.cmd-title small {
+  color: #cfe3d9;
+  font-size: 11px;
+}
+.cmd-vitals {
+  display: grid;
+  gap: 3px;
+}
+.cmd-bar .portrait {
+  width: 40px;
+  height: 40px;
+}
+.cmd-actions {
+  display: grid;
+  gap: 6px;
+}
+.cmd-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid rgb(245 241 230 / 0.35);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fffcf3, #efe6cf);
+  color: var(--ink);
+  cursor: pointer;
+  font: 700 15px/1 var(--serif);
+  letter-spacing: 0.08em;
+}
+.cmd-action small {
+  color: var(--sub);
+  font: 11px var(--sans);
+  letter-spacing: 0;
+}
+.cmd-action:hover:enabled {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px rgb(201 148 69 / 0.6);
+}
+.cmd-action[aria-pressed='true'] {
+  background: linear-gradient(180deg, #d9a55a, var(--gold));
+  border-color: #ffe7b8;
+  color: var(--pine);
+}
+.cmd-action[aria-pressed='true'] small {
+  color: var(--pine);
+}
+.cmd-action:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.cmd-targets {
+  display: grid;
+  gap: 5px;
+}
+.cmd-prompt {
+  color: #ffe7b8;
+  font-size: 12px;
+}
+.cmd-target {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid rgb(245 241 230 / 0.3);
+  border-radius: 999px;
+  background: rgb(185 87 50 / 0.85);
+  color: #fff7ea;
+  cursor: pointer;
+  font-size: 13px;
+}
+.cmd-target.player {
+  background: rgb(95 158 134 / 0.85);
+}
+.cmd-target small {
+  opacity: 0.8;
+  font-size: 11px;
+}
+.cmd-target:hover {
+  border-color: #ffe7b8;
+}
+.cmd-back {
+  min-height: 30px;
+  border: 1px dashed rgb(245 241 230 / 0.45);
+  border-radius: 999px;
+  background: transparent;
+  color: #e7efe6;
+  cursor: pointer;
+  font-size: 12px;
+}
+.cmd-hint {
+  padding: 7px 8px;
+  border-radius: 8px;
+  background: #fbe7dc;
+  color: #8f2f1f;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.cmd-note {
+  color: #cfe3d9;
+  font-size: 13px;
 }
 .portrait {
   display: grid;
@@ -393,24 +506,6 @@ summary:focus-visible,
 .portrait[data-element='none'] {
   background: var(--teal);
 }
-.actor-title {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
-}
-.actor-title strong {
-  font: 700 16px/1.2 var(--serif);
-  letter-spacing: 0.06em;
-}
-.actor-vitals {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 2px 8px;
-  color: var(--sub);
-  font-size: 11px;
-}
 .meter {
   height: 6px;
   border-radius: 3px;
@@ -425,114 +520,6 @@ summary:focus-visible,
 }
 .meter.mp span {
   background: #4a7fb0;
-}
-.action-row,
-.target-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.action,
-.target {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 5px;
-  min-height: 36px;
-  padding: 6px 13px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: #fbf8ee;
-  color: var(--ink);
-  cursor: pointer;
-  font-size: 14px;
-  transition:
-    background 0.12s,
-    border-color 0.12s;
-}
-.action small,
-.target small {
-  color: var(--sub);
-  font-size: 11px;
-}
-.action:hover:enabled,
-.target:hover {
-  border-color: var(--jade);
-}
-.action[aria-pressed='true'] {
-  background: var(--teal);
-  border-color: var(--teal);
-  color: var(--paper);
-  font-weight: 700;
-}
-.action[aria-pressed='true'] small {
-  color: #cfe3d9;
-}
-.action:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.target-caption {
-  color: var(--sub);
-  font-size: 12px;
-  margin-right: 2px;
-}
-.fixed {
-  font-size: 13px;
-  color: var(--teal);
-  font-weight: 600;
-}
-.target.enemy[aria-pressed='true'] {
-  background: var(--vermilion);
-  border-color: var(--vermilion);
-  color: #fff7ea;
-}
-.target.player[aria-pressed='true'] {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--pine);
-}
-.target[aria-pressed='true'] small {
-  color: inherit;
-  opacity: 0.8;
-}
-.dock-commit {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 8px;
-  padding: 12px 18px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--card);
-}
-.dock-hint {
-  max-width: 180px;
-  color: var(--sub);
-  font-size: 12px;
-  line-height: 1.5;
-  text-align: center;
-}
-.dock-hint.warning {
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #fbe7dc;
-  color: #8f2f1f;
-  font-weight: 700;
-}
-.commit {
-  min-width: 120px;
-  min-height: 52px;
-  font: 900 20px/1 var(--serif);
-  letter-spacing: 0.3em;
-  box-shadow: 0 6px 14px -6px rgb(185 87 50 / 0.7);
-}
-.commit:hover {
-  background: #a44a29;
-}
-.auto-note {
-  padding: 16px;
-  color: var(--sub);
 }
 
 /* 战报 */
@@ -594,11 +581,26 @@ summary:focus-visible,
     aspect-ratio: 4 / 3;
     border-radius: 12px;
   }
+  /* 敌方站在左上，窄屏把回合信息和控制都放到底部，免得挡住敌人。 */
+  .hud-top,
   .hud-controls {
     top: auto;
     bottom: 10px;
   }
-  .dock {
-    grid-template-columns: 1fr;
+  /* 窄屏：操作栏移到战场下方，不遮挡我方角色。 */
+  .cmd-bar {
+    position: static;
+    width: auto;
+    margin-top: 10px;
+    backdrop-filter: none;
+  }
+  .cmd-actions {
+    grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  }
+  .cmd-targets {
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  }
+  .cmd-prompt {
+    grid-column: 1 / -1;
   }
 }
