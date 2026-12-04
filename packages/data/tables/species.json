@@ -341,9 +341,9 @@
     "element": "earth",
     "role": "敌·首领",
     "base": {
-      "maxHp": 64,
+      "maxHp": 135,
       "maxMp": 20,
-      "atk": 24,
+      "atk": 14,
       "matk": 10,
       "def": 14,
       "mdef": 10,
@@ -351,9 +351,9 @@
       "crit": 8
     },
     "growthX10": {
-      "maxHp": 64,
+      "maxHp": 135,
       "maxMp": 20,
-      "atk": 26,
+      "atk": 14,
       "matk": 10,
       "def": 16,
       "mdef": 12,
