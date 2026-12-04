@@ -103,7 +103,8 @@ function skipStunned(unit: Unit, events: RoundEvent[]): boolean {
   if (unit.statuses.some((s) => s.id === 'tenacity'))
     events.push({ t: 'StatusExpired', targetId: unit.id, status: 'tenacity' });
   unit.statuses = unit.statuses.filter((s) => s.id !== 'stun' && s.id !== 'tenacity');
-  const tenacity = { id: 'tenacity', value: 0, stacks: 1, remaining: 1, sourceId: unit.id };
+  // spec §7：获得当回合计为第 1 回合，持续到下一回合结束，保证被控后至少能行动一次。
+  const tenacity = { id: 'tenacity', value: 0, stacks: 1, remaining: 2, sourceId: unit.id };
   unit.statuses.push(tenacity);
   events.push(statusApplied(unit.id, tenacity));
   return true;

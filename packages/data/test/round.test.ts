@@ -284,7 +284,7 @@ describe('battle-spec §3–5、§10 回合边界', () => {
     expect(state.rules.formations.player.dealtPermille.front).toBe(1000);
     expect(resolveRound(state, commands(state)).state.round).toBe(1);
   });
-  it('眩晕跳过行动并按次消耗，韧性依照当回合计数，跳过期间保留原防御', () => {
+  it('眩晕跳过行动并按次消耗，韧性持续到下一回合结束，跳过期间保留原防御', () => {
     const state = scene();
     const hero = state.units[0];
     hero.defending = true;
@@ -298,9 +298,12 @@ describe('battle-spec §3–5、§10 回合边界', () => {
       sourceId: hero.id,
       value: 0,
       stacks: 1,
-      remaining: 1,
+      remaining: 2,
     });
-    expect(first.state.units[0]).toMatchObject({ statuses: [], defending: true });
+    expect(first.state.units[0]).toMatchObject({
+      statuses: [{ id: 'tenacity', remaining: 1 }],
+      defending: true,
+    });
     expect(first.events.filter((e) => e.t === 'Damage')).toHaveLength(0);
     const next = resolveRound(first.state, commands(first.state, attack(hero, state.units[2])));
     expect(next.state.units[0].defending).toBe(false);

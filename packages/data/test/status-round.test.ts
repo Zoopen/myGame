@@ -26,8 +26,8 @@ function play(state: BattleState, ...commands: Command[]) {
 }
 
 describe('battle-spec §3、§7 状态跨回合结算', () => {
-  it('§12 用例 8：行动后两次击石只挂一次眩晕，次回合跳过时获得韧性并抵抗后手击石', () => {
-    // 种子 73 下，三回合中的四次击石均命中正式表的 350‰ 概率。
+  it('§12 用例 8：两次击石只挂一次眩晕，跳过时获得韧性，并抵抗到下一回合结束', () => {
+    // 种子 73 下，三回合中的四次击石均通过正式表 350‰ 的命中判定。
     const state = scene(
       [4, 3, 2, 1].map((level, slot) => ({ species: 'zheng', level, slot })),
       'manman',
@@ -59,20 +59,28 @@ describe('battle-spec §3、§7 状态跨回合结算', () => {
         sourceId: 'enemy_0',
         value: 0,
         stacks: 1,
-        remaining: 1,
+        remaining: 2,
       },
       { t: 'StatusResisted', targetId: 'enemy_0', status: 'stun' },
-      { t: 'StatusExpired', targetId: 'enemy_0', status: 'tenacity' },
+      { t: 'StatusDurationChanged', targetId: 'enemy_0', status: 'tenacity', remaining: 1 },
     ]);
-    expect(second.state.units[4].statuses).toEqual([]);
+    const tenacity = { id: 'tenacity', remaining: 1, stacks: 1, value: 0, sourceId: 'enemy_0' };
+    expect(second.state.units[4].statuses).toEqual([tenacity]);
     expect(play(JSON.parse(JSON.stringify(first.state)), knock('player_2'))).toEqual(second);
+    // spec §7：韧性持续到下一回合结束，被眩晕的单位在该回合必定能行动。
     const third = play(second.state, knock('player_3'));
+    expect(third.events.filter((e) => e.t === 'ActionSkipped' || e.t.startsWith('Status'))).toEqual(
+      [
+        { t: 'StatusResisted', targetId: 'enemy_0', status: 'stun' },
+        { t: 'StatusExpired', targetId: 'enemy_0', status: 'tenacity' },
+      ],
+    );
     expect(third.events).toContainEqual({
       t: 'ActionStart',
       actorId: 'enemy_0',
       cmd: { type: 'defend', actorId: 'enemy_0' },
     });
-    expect(third.state.units[4].statuses).toEqual([{ ...stunned, sourceId: 'player_3' }]);
+    expect(third.state.units[4].statuses).toEqual([]);
   });
 
   it('§12 用例 8：状态定义省略可选 kind 的快照也能识别眩晕控制', () => {
