@@ -1,7 +1,6 @@
 import { createRng } from './rng.ts';
 import { statKeys } from './types.ts';
 import type {
-  AiProfile,
   BattleSetup,
   BattleSkill,
   BattleState,
@@ -64,16 +63,13 @@ function createTeam(setup: BattleSetup, side: Side): Unit[] {
   return units.sort((left, right) => left.slot - right.slot);
 }
 
-function roundRules({ tables, formationIds }: BattleSetup): RoundRules | undefined {
-  // T2 允许只传物种、等级和品质来构建单位。
-  if (!tables.skills && !tables.formations && !tables.statuses) return undefined;
-  const basic = tables.skills?.find((row) => row.id === 'basic_attack');
+function roundRules({ tables, formationIds }: BattleSetup): RoundRules {
+  const basic = tables.skills.find((row) => row.id === 'basic_attack');
   if (basic?.kind !== 'attack' || !basic.damageType || !basic.range)
     throw new Error('缺少有效的普攻配置 basic_attack');
-  if (!tables.statuses) throw new Error('缺少回合状态配置');
   function formationFor(side: Side) {
     const id = formationIds?.[side] ?? 'balance';
-    const row = tables.formations?.find((row) => row.id === id);
+    const row = tables.formations.find((row) => row.id === id);
     if (!row) throw new Error('未知阵型：' + id);
     return {
       dealtPermille: { ...row.dealtPermille },
@@ -81,29 +77,12 @@ function roundRules({ tables, formationIds }: BattleSetup): RoundRules | undefin
       spdModPermille: row.spdModPermille,
     };
   }
+  // 建战时深拷贝规则，之后修改数据表不会影响进行中的战斗。
+  const copySkill = (row: BattleSkill): BattleSkill => ({
+    ...row,
+    effects: row.effects.map((effect) => ({ ...effect })),
+  });
   const { kind, powerPermille, element, damageType, range, target } = basic;
-  const skills: BattleSkill[] = [];
-  for (const row of tables.skills ?? []) {
-    if (row.id === 'basic_attack') continue;
-    const { mpCost, cooldown, effects } = row;
-    if (mpCost === undefined && cooldown === undefined && effects === undefined) continue;
-    if (mpCost === undefined || cooldown === undefined || !effects)
-      throw new Error('技能施放配置不完整：' + row.id);
-    skills.push({ ...row, mpCost, cooldown, effects: effects.map((effect) => ({ ...effect })) });
-  }
-  const aiProfiles: AiProfile[] = [];
-  for (const { id, priorities, fallbackTarget } of tables.aiProfiles ?? []) {
-    if (priorities === undefined && fallbackTarget === undefined) continue;
-    if (!priorities || !fallbackTarget) throw new Error('AI 档案不完整：' + id);
-    aiProfiles.push({
-      id,
-      fallbackTarget,
-      priorities: priorities.map((rule) => ({
-        ...rule,
-        skill: typeof rule.skill === 'string' ? rule.skill : { ...rule.skill },
-      })),
-    });
-  }
   return {
     basicAttack: {
       kind,
@@ -112,22 +91,27 @@ function roundRules({ tables, formationIds }: BattleSetup): RoundRules | undefin
       damageType,
       range,
       target,
-      effects: basic.effects?.map((effect) => ({ ...effect })) ?? [],
+      effects: basic.effects.map((effect) => ({ ...effect })),
     },
-    skills,
-    ...(aiProfiles.length ? { aiProfiles } : {}),
+    skills: tables.skills.filter((row) => row.id !== 'basic_attack').map(copySkill),
+    aiProfiles: tables.aiProfiles.map(({ id, priorities, fallbackTarget }) => ({
+      id,
+      fallbackTarget,
+      priorities: priorities.map((rule) => ({
+        ...rule,
+        skill: typeof rule.skill === 'string' ? rule.skill : { ...rule.skill },
+      })),
+    })),
     formations: { player: formationFor('player'), enemy: formationFor('enemy') },
     statuses: tables.statuses.map((row) => ({ ...row })),
   };
 }
 
 export function createBattle(setup: BattleSetup, seed: number): BattleState {
-  const state: BattleState = {
+  return {
+    rules: roundRules(setup),
     round: 0,
     rngState: createRng(seed).state,
     units: [...createTeam(setup, 'player'), ...createTeam(setup, 'enemy')],
   };
-  const rules = roundRules(setup);
-  if (rules) state.rules = rules;
-  return state;
 }

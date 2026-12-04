@@ -77,7 +77,7 @@ describe('battle-spec §3、§7 状态跨回合结算', () => {
 
   it('§12 用例 8：状态定义省略可选 kind 的快照也能识别眩晕控制', () => {
     const state = scene([{ species: 'zheng', slot: 0, level: 1 }]);
-    const stun = state.rules!.statuses.find((s) => s.id === 'stun')!;
+    const stun = state.rules.statuses.find((s) => s.id === 'stun')!;
     delete stun.kind;
     state.units[1].statuses = [
       { id: 'tenacity', sourceId: 'enemy_0', remaining: 1, value: 0, stacks: 1 },
@@ -218,7 +218,7 @@ describe('battle-spec §3、§7 状态跨回合结算', () => {
 
   it('§7 已保存的技能即使携带多层参数，每次命中的灼烧也只增加一层', () => {
     const state = scene([{ species: 'bifang', slot: 0, level: 1 }]);
-    const flame = state.rules!.skills!.find((s) => s.id === 'bifang_flame')!;
+    const flame = state.rules.skills.find((s) => s.id === 'bifang_flame')!;
     flame.effects = [
       { type: 'status', status: 'burn', chancePermille: 1000, duration: 3, stacks: 3 },
     ];
@@ -250,6 +250,38 @@ describe('battle-spec §3、§7 状态跨回合结算', () => {
       expect(first.events.filter((e) => e.t === 'Damage').at(-1)).toMatchObject({ amount: dot });
       expect(play(first.state).events.filter((e) => e.t === 'Damage')).toMatchObject([
         { amount: dot },
+      ]);
+    },
+  );
+
+  it.each([
+    { previous: -300, expected: -300 },
+    { previous: -50, expected: -100 },
+  ])(
+    '§7 同名减益刷新时保留效果更强的数值：原有 $previous‰ 再中 -100‰ 得 $expected‰',
+    ({ previous, expected }) => {
+      const config = loadTables();
+      config.statuses.push({
+        id: 'spd_down',
+        kind: 'debuff',
+        durationUnit: 'rounds',
+        maxStacks: 1,
+      });
+      const knock = config.skills.find((s) => s.id === 'zheng_knock')!;
+      knock.effects = [{ type: 'statMod', stat: 'spd', modPermille: -100, duration: 2 }];
+      const state = scene(
+        [{ species: 'zheng', slot: 0, level: 1 }],
+        'cangyan_wolf_king',
+        42,
+        config,
+      );
+      const enemy = state.units[1];
+      enemy.statuses = [
+        { id: 'spd_down', value: previous, remaining: 4, stacks: 1, sourceId: 'x' },
+      ];
+      const next = play(state, cast('player_0', knock.id, enemy.id));
+      expect(next.state.units[1].statuses).toMatchObject([
+        { id: 'spd_down', value: expected, remaining: 1 },
       ]);
     },
   );

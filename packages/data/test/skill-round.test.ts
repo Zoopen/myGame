@@ -247,13 +247,6 @@ describe('battle-spec §8 技能与冷却', () => {
     expect(missed.state.rngState).toBe(applied.state.rngState);
     expect(resisted.state.rngState).toBe(applied.state.rngState);
   });
-  it('T4 快照仍可结算普攻和防御，缺失技能表时使用降级规则', () => {
-    const old = scene();
-    delete old.rules!.skills;
-    const result = cast(old, 'dew_spell');
-    expect(result.events).toContainEqual({ t: 'CommandFallback', actorId: 'player_0' });
-    expect(result.events.filter((e) => e.t === 'Damage')).toHaveLength(1);
-  });
   it('技能选中的目标先被击倒时只改选一次，正常扣费并对新目标结算', () => {
     const state = scene();
     state.units[0].stats.spd = 250;

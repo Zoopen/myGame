@@ -34,12 +34,12 @@ describe('battle-spec §4 行动顺序', () => {
     enemy.stats.spd = hero.stats.spd;
     const next = vi.fn().mockReturnValueOnce(0.2).mockReturnValueOnce(0.9);
     expect(
-      getActionOrder([enemy, { ...state.units[1], alive: false }, hero], state.rules!.formations, {
+      getActionOrder([enemy, { ...state.units[1], alive: false }, hero], state.rules.formations, {
         next,
       }),
     ).toEqual([enemy.id, hero.id]);
     expect(next).toHaveBeenCalledTimes(2);
-    expect(getActionOrder([enemy, hero], state.rules!.formations, { next: () => 0.5 })).toEqual([
+    expect(getActionOrder([enemy, hero], state.rules.formations, { next: () => 0.5 })).toEqual([
       hero.id,
       enemy.id,
     ]);
@@ -54,11 +54,11 @@ describe('battle-spec §4 行动顺序', () => {
     hero.stats.spd = 77;
     enemy.stats.spd = 88;
     const lowerTie = vi.fn().mockReturnValueOnce(0.2).mockReturnValueOnce(0.9);
-    expect(getActionOrder([hero, enemy], state.rules!.formations, { next: lowerTie })).toEqual([
+    expect(getActionOrder([hero, enemy], state.rules.formations, { next: lowerTie })).toEqual([
       enemy.id,
       hero.id,
     ]);
-    const order = () => getActionOrder([enemy, hero], state.rules!.formations, { next: () => 0.5 });
+    const order = () => getActionOrder([enemy, hero], state.rules.formations, { next: () => 0.5 });
     expect(order()).toEqual([hero.id, enemy.id]); // floor(77 × 1.15) = 88，同值按抽取位置
     enemy.stats.spd = 89;
     expect(order()).toEqual([enemy.id, hero.id]);
@@ -249,8 +249,8 @@ describe('battle-spec §3–5、§10 回合边界', () => {
     const state = scene('1-2');
     const [hero, , a, b, c] = state.units;
     // 此处只验证目标与伤害顺序，使用毕方火的群体目标模板。
-    state.rules!.basicAttack = {
-      ...state.rules!.basicAttack,
+    state.rules.basicAttack = {
+      ...state.rules.basicAttack,
       target: skill('bifang_flame').target,
     };
     state.units.reverse();
@@ -261,12 +261,7 @@ describe('battle-spec §3–5、§10 回合边界', () => {
       c.id,
     ]);
   });
-  it('最小建战配置仍可构建单位，完整回合从技能、阵型与状态表取数', () => {
-    const { player, enemy } = createStageSetup(tables, '1-1');
-    const { species, quality, levels } = tables;
-    const state = createBattle({ player, enemy, tables: { species, quality, levels } }, 42);
-    expect(state.units).toHaveLength(4);
-    expect(() => resolveRound(state, commands(state))).toThrow(/回合配置/);
+  it('建战时指定未知阵型会报错', () => {
     expect(() =>
       createBattle(createStageSetup(tables, '1-1', { enemy: 'unknown_formation' }), 42),
     ).toThrow(/unknown_formation/);
@@ -275,11 +270,11 @@ describe('battle-spec §3–5、§10 回合边界', () => {
     const config = loadTables();
     const { player, enemy } = createStageSetup(config, '1-1');
     const state = createBattle({ tables: config, player, enemy }, 12);
-    expect(state.rules?.basicAttack.powerPermille).toBe(1000);
+    expect(state.rules.basicAttack.powerPermille).toBe(1000);
     config.skills.find((s) => s.id === 'basic_attack')!.powerPermille = 0;
     config.formations.find((f) => f.id === 'balance')!.dealtPermille.front = 0;
-    expect(state.rules?.basicAttack.powerPermille).toBe(1000);
-    expect(state.rules?.formations.player.dealtPermille.front).toBe(1000);
+    expect(state.rules.basicAttack.powerPermille).toBe(1000);
+    expect(state.rules.formations.player.dealtPermille.front).toBe(1000);
     expect(resolveRound(state, commands(state)).state.round).toBe(1);
   });
   it('眩晕跳过行动并按次消耗，韧性依照当回合计数，跳过期间保留原防御', () => {

@@ -27,7 +27,7 @@ export function applySkillEffects(
   rng: { next(): number },
   events: RoundEvent[],
 ): Unit {
-  if (!skill.effects?.length) return target;
+  if (!skill.effects.length) return target;
   let statuses = target.statuses;
   for (const effect of skill.effects) {
     // 命中前消耗该目标的效果抽数，包括主伤害致死、免疫和必中的情况。
@@ -66,7 +66,9 @@ export function applySkillEffects(
       next.value = Math.min(target.stats.maxHp, (previous?.value ?? 0) + added);
       next.remaining = Math.max(previous?.remaining ?? 0, effect.duration);
     } else if (effect.type === 'statMod') {
-      next.value = Math.max(previous?.value ?? effect.modPermille, effect.modPermille);
+      // 增益与减益使用不同 id，同 id 的数值同号，取绝对值较大者即效果更强者。
+      const kept = previous?.value ?? 0;
+      next.value = Math.abs(kept) > Math.abs(effect.modPermille) ? kept : effect.modPermille;
     } else {
       const addedStacks = id === 'burn' ? 1 : (effect.stacks ?? 1);
       next.stacks = Math.min(definition.maxStacks ?? 1, (previous?.stacks ?? 0) + addedStacks);

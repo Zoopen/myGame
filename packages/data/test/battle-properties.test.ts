@@ -148,7 +148,7 @@ describe('battle-spec §10–12 性质测试', () => {
           caster.stats.atk = caster.stats.matk = power;
           caster.stats.crit = 75;
           for (const enemy of changed.units.slice(1)) enemy.stats.def = enemy.stats.mdef = power;
-          const burn = changed.rules!.skills!.find((s) => s.id === 'bifang_flame')!.effects[0];
+          const burn = changed.rules.skills.find((s) => s.id === 'bifang_flame')!.effects[0];
           if (burn.type === 'status') burn.chancePermille = 0;
           const expected = createRng(battleSeed);
           const hitDraws = mode === 'bifang_flame' ? 3 * count : mode === 'attack' ? 2 : 0;
