@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createBattle, resolveRound } from '@wanlinglu/battle-core';
 import * as data from '@wanlinglu/data';
 import { simulateStage } from '../src/simulate.ts';
+import { smartCommands } from '../src/smart.ts';
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -33,8 +34,17 @@ describe('T9 / architecture §6 自动对战模拟', () => {
       const playerHp = battles.flatMap((state) =>
         state.units.filter((unit) => unit.side === 'player').map((unit) => unit.hp),
       );
+      const winRatios = battles
+        .filter((state) => state.result === 'player')
+        .map((state) => {
+          const party = state.units.filter((unit) => unit.side === 'player');
+          const sum = (pick: (u: (typeof party)[number]) => number) =>
+            party.reduce((total, unit) => total + pick(unit), 0);
+          return sum((u) => u.hp) / sum((u) => u.stats.maxHp);
+        });
       const expected = {
         stageId,
+        policy: 'auto',
         runs: seeds.length,
         startSeed: seeds[0],
         wins,
@@ -43,10 +53,29 @@ describe('T9 / architecture §6 自动对战模拟', () => {
         winRate: wins / seeds.length,
         averageRounds: rounds.reduce((a, b) => a + b, 0) / seeds.length,
         averageRemainingHp: playerHp.reduce((a, b) => a + b, 0) / seeds.length,
+        averageWinHpRatio: wins ? winRatios.reduce((a, b) => a + b, 0) / wins : 0,
       };
       expect(simulateStage(stageId, seeds.length, seeds[0])).toEqual(expected);
     },
   );
+
+  it('M1.5：smart 策略每回合由 smartCommands 下令，与逐回合手动结算一致', () => {
+    const setup = data.createStageSetup(data.loadTables(), '1-3');
+    const battles = [7, 8, 9].map((seed) => {
+      let state = createBattle(setup, seed);
+      while (!state.result) state = resolveRound(state, smartCommands(state)).state;
+      return state;
+    });
+    const report = simulateStage('1-3', 3, 7, 'smart');
+    expect(report.policy).toBe('smart');
+    expect(report.wins).toBe(battles.filter((s) => s.result === 'player').length);
+    expect(report.averageRounds).toBe(battles.reduce((a, s) => a + s.round, 0) / 3);
+  });
+
+  it('M1.5：没有胜局时胜局剩余生命比例为 0', () => {
+    mirrorMatch(9999);
+    expect(simulateStage('1-1', 1).averageWinHpRatio).toBe(0);
+  });
 
   it('同速一击定胜负时，胜率和剩余生命都按全部场次平均', () => {
     mirrorMatch(1);
@@ -81,6 +110,10 @@ describe('T9 / architecture §6 自动对战模拟', () => {
 
   it.each([-1, 0.5, Infinity, 0x100000000])('拒绝无效的起始种子 %s', (seed) => {
     expect(() => simulateStage('1-1', 1, seed)).toThrow(RangeError);
+  });
+
+  it('拒绝未知策略', () => {
+    expect(() => simulateStage('1-1', 1, 0, 'greedy' as never)).toThrow('未知策略');
   });
 
   it('拒绝未知关卡', () => {
