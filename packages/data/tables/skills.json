@@ -1,0 +1,152 @@
+[
+  {
+    "id": "basic_attack",
+    "name": "普攻",
+    "element": "none",
+    "kind": "attack",
+    "damageType": "physical",
+    "range": "melee",
+    "target": "enemySingle",
+    "powerPermille": 1000,
+    "mpCost": 0,
+    "cooldown": 0,
+    "effects": []
+  },
+  {
+    "id": "flame_claw",
+    "name": "焰爪",
+    "element": "fire",
+    "kind": "attack",
+    "damageType": "physical",
+    "range": "melee",
+    "target": "enemySingle",
+    "powerPermille": 1250,
+    "mpCost": 4,
+    "cooldown": 0,
+    "effects": []
+  },
+  {
+    "id": "water_bullet",
+    "name": "碧水弹",
+    "element": "water",
+    "kind": "attack",
+    "damageType": "magic",
+    "range": "ranged",
+    "target": "enemySingle",
+    "powerPermille": 1200,
+    "mpCost": 5,
+    "cooldown": 0,
+    "effects": []
+  },
+  {
+    "id": "shell_guard",
+    "name": "玄壳",
+    "element": "water",
+    "kind": "support",
+    "target": "self",
+    "powerPermille": 0,
+    "mpCost": 6,
+    "cooldown": 3,
+    "effects": [
+      {
+        "type": "shield",
+        "pctPermille": 200,
+        "duration": 3
+      }
+    ]
+  },
+  {
+    "id": "lu_song",
+    "name": "鹿蜀谣",
+    "element": "wood",
+    "kind": "heal",
+    "target": "allyAll",
+    "powerPermille": 500,
+    "mpCost": 8,
+    "cooldown": 2,
+    "effects": [
+      {
+        "type": "statMod",
+        "stat": "spd",
+        "modPermille": 100,
+        "duration": 2
+      }
+    ]
+  },
+  {
+    "id": "bifang_flame",
+    "name": "毕方火",
+    "element": "fire",
+    "kind": "attack",
+    "damageType": "magic",
+    "range": "ranged",
+    "target": "enemyAll",
+    "powerPermille": 700,
+    "mpCost": 9,
+    "cooldown": 2,
+    "effects": [
+      {
+        "type": "status",
+        "status": "burn",
+        "chancePermille": 1000,
+        "duration": 3,
+        "stacks": 1
+      }
+    ]
+  },
+  {
+    "id": "zheng_knock",
+    "name": "击石",
+    "element": "metal",
+    "kind": "attack",
+    "damageType": "physical",
+    "range": "melee",
+    "target": "enemySingle",
+    "powerPermille": 1000,
+    "mpCost": 6,
+    "cooldown": 3,
+    "effects": [
+      {
+        "type": "status",
+        "status": "stun",
+        "chancePermille": 350,
+        "duration": 1
+      }
+    ]
+  },
+  {
+    "id": "dew_spell",
+    "name": "甘露术",
+    "element": "wood",
+    "kind": "heal",
+    "target": "allyLowestHp",
+    "powerPermille": 600,
+    "mpCost": 8,
+    "cooldown": 2,
+    "effects": []
+  },
+  {
+    "id": "bite",
+    "name": "扑咬",
+    "element": "none",
+    "kind": "attack",
+    "damageType": "physical",
+    "range": "melee",
+    "target": "enemySingle",
+    "powerPermille": 1300,
+    "mpCost": 0,
+    "cooldown": 2,
+    "effects": []
+  },
+  {
+    "id": "leaf_umbrella",
+    "name": "甘露飞伞",
+    "element": "wood",
+    "kind": "heal",
+    "target": "allyLowestHp",
+    "powerPermille": 400,
+    "mpCost": 4,
+    "cooldown": 2,
+    "effects": []
+  }
+]

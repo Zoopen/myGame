@@ -1,0 +1,22 @@
+[
+  {
+    "id": "basic",
+    "priorities": [
+      { "skill": "leaf_umbrella", "allyHpBelowPermille": 1000, "target": "lowestHpPct" }
+    ],
+    "fallbackTarget": "frontFirst"
+  },
+  {
+    "id": "boss_wolf",
+    "priorities": [{ "skill": "bite", "target": "frontFirst" }],
+    "fallbackTarget": "frontFirst"
+  },
+  {
+    "id": "auto",
+    "priorities": [
+      { "skill": { "select": "firstHeal" }, "allyHpBelowPermille": 400, "target": "lowestHpPct" },
+      { "skill": { "select": "strongestAttack" }, "target": "lowestHpPct" }
+    ],
+    "fallbackTarget": "lowestHpPct"
+  }
+]

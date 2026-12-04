@@ -1,0 +1,82 @@
+[
+  {
+    "level": 1,
+    "expToNext": 100
+  },
+  {
+    "level": 2,
+    "expToNext": 348
+  },
+  {
+    "level": 3,
+    "expToNext": 722
+  },
+  {
+    "level": 4,
+    "expToNext": 1212
+  },
+  {
+    "level": 5,
+    "expToNext": 1811
+  },
+  {
+    "level": 6,
+    "expToNext": 2515
+  },
+  {
+    "level": 7,
+    "expToNext": 3320
+  },
+  {
+    "level": 8,
+    "expToNext": 4222
+  },
+  {
+    "level": 9,
+    "expToNext": 5219
+  },
+  {
+    "level": 10,
+    "expToNext": 6309
+  },
+  {
+    "level": 11,
+    "expToNext": 7490
+  },
+  {
+    "level": 12,
+    "expToNext": 8760
+  },
+  {
+    "level": 13,
+    "expToNext": 10118
+  },
+  {
+    "level": 14,
+    "expToNext": 11561
+  },
+  {
+    "level": 15,
+    "expToNext": 13090
+  },
+  {
+    "level": 16,
+    "expToNext": 14703
+  },
+  {
+    "level": 17,
+    "expToNext": 16398
+  },
+  {
+    "level": 18,
+    "expToNext": 18175
+  },
+  {
+    "level": 19,
+    "expToNext": 20033
+  },
+  {
+    "level": 20,
+    "expToNext": 21971
+  }
+]

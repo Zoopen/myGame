@@ -1,0 +1,22 @@
+[
+  {
+    "id": "fan",
+    "name": "凡",
+    "permille": 900
+  },
+  {
+    "id": "ling",
+    "name": "灵",
+    "permille": 1000
+  },
+  {
+    "id": "xian",
+    "name": "仙",
+    "permille": 1100
+  },
+  {
+    "id": "shen",
+    "name": "神",
+    "permille": 1200
+  }
+]

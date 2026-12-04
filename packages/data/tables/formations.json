@@ -1,0 +1,54 @@
+[
+  {
+    "id": "balance",
+    "name": "平衡阵",
+    "dealtPermille": {
+      "front": 1000,
+      "back": 1000
+    },
+    "takenPermille": {
+      "front": 1000,
+      "back": 1000
+    },
+    "spdModPermille": 0
+  },
+  {
+    "id": "spear",
+    "name": "锋矢阵",
+    "dealtPermille": {
+      "front": 1100,
+      "back": 1000
+    },
+    "takenPermille": {
+      "front": 1000,
+      "back": 1050
+    },
+    "spdModPermille": 0
+  },
+  {
+    "id": "crane",
+    "name": "鹤翼阵",
+    "dealtPermille": {
+      "front": 1000,
+      "back": 1000
+    },
+    "takenPermille": {
+      "front": 1050,
+      "back": 1050
+    },
+    "spdModPermille": 50
+  },
+  {
+    "id": "turtle",
+    "name": "龟甲阵",
+    "dealtPermille": {
+      "front": 1000,
+      "back": 1000
+    },
+    "takenPermille": {
+      "front": 870,
+      "back": 1000
+    },
+    "spdModPermille": -50
+  }
+]

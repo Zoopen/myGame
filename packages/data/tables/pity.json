@@ -1,0 +1,18 @@
+{
+  "capture": {
+    "baseChancePermille": 300,
+    "failBonusPermille": 50
+  },
+  "wash": {
+    "mutantChancePermille": 100,
+    "pityCount": 10,
+    "starterPityCount": 5
+  },
+  "enhance": {
+    "pityPoints": 10
+  },
+  "charmReforge": {
+    "chancePermille": 250,
+    "pityCount": 5
+  }
+}

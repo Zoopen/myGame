@@ -1,0 +1,33 @@
+[
+  {
+    "id": "stun",
+    "kind": "control",
+    "durationUnit": "actions",
+    "maxStacks": 1
+  },
+  {
+    "id": "tenacity",
+    "kind": "protect",
+    "durationUnit": "rounds",
+    "maxStacks": 1
+  },
+  {
+    "id": "shield",
+    "kind": "buff",
+    "durationUnit": "rounds",
+    "maxStacks": 1
+  },
+  {
+    "id": "burn",
+    "kind": "dot",
+    "durationUnit": "rounds",
+    "maxStacks": 5,
+    "dotRatioPermille": 250
+  },
+  {
+    "id": "spd_up",
+    "kind": "buff",
+    "durationUnit": "rounds",
+    "maxStacks": 1
+  }
+]

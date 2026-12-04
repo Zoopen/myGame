@@ -1,0 +1,10 @@
+{
+  "name": "@wanlinglu/client",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@wanlinglu/battle-core": "workspace:*",
+    "@wanlinglu/data": "workspace:*",
+    "pixi.js": "8.23.0"
+  }
+}

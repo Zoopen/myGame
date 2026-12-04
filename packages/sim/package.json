@@ -1,0 +1,9 @@
+{
+  "name": "@wanlinglu/sim",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@wanlinglu/battle-core": "workspace:*",
+    "@wanlinglu/data": "workspace:*"
+  }
+}

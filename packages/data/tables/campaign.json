@@ -1,0 +1,19 @@
+{
+  "initialParty": [
+    {
+      "species": "hero_wayfarer",
+      "level": 1
+    },
+    {
+      "species": "jiuweihu",
+      "level": 1,
+      "quality": "ling"
+    }
+  ],
+  "firstClearUnlocks": [
+    {
+      "stage": "1-3",
+      "species": "xuangui"
+    }
+  ]
+}

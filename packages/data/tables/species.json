@@ -1,0 +1,367 @@
+[
+  {
+    "id": "hero_wayfarer",
+    "name": "游历者",
+    "element": "none",
+    "role": "主角",
+    "base": {
+      "maxHp": 120,
+      "maxMp": 40,
+      "atk": 20,
+      "matk": 10,
+      "def": 10,
+      "mdef": 8,
+      "spd": 60,
+      "crit": 6
+    },
+    "growthX10": {
+      "maxHp": 120,
+      "maxMp": 30,
+      "atk": 22,
+      "matk": 12,
+      "def": 13,
+      "mdef": 10,
+      "spd": 8,
+      "crit": 0
+    },
+    "skills": ["basic_attack", "dew_spell"],
+    "ai": "manual"
+  },
+  {
+    "id": "jiuweihu",
+    "name": "九尾狐",
+    "element": "fire",
+    "role": "单体物攻",
+    "base": {
+      "maxHp": 90,
+      "maxMp": 30,
+      "atk": 18,
+      "matk": 8,
+      "def": 8,
+      "mdef": 8,
+      "spd": 60,
+      "crit": 8
+    },
+    "growthX10": {
+      "maxHp": 90,
+      "maxMp": 20,
+      "atk": 24,
+      "matk": 8,
+      "def": 10,
+      "mdef": 8,
+      "spd": 8,
+      "crit": 0
+    },
+    "skills": ["basic_attack", "flame_claw"],
+    "ai": "manual"
+  },
+  {
+    "id": "xuangui",
+    "name": "玄龟",
+    "element": "water",
+    "role": "坦克",
+    "base": {
+      "maxHp": 130,
+      "maxMp": 30,
+      "atk": 10,
+      "matk": 14,
+      "def": 14,
+      "mdef": 14,
+      "spd": 30,
+      "crit": 3
+    },
+    "growthX10": {
+      "maxHp": 130,
+      "maxMp": 20,
+      "atk": 12,
+      "matk": 16,
+      "def": 18,
+      "mdef": 16,
+      "spd": 4,
+      "crit": 0
+    },
+    "skills": ["basic_attack", "water_bullet", "shell_guard"],
+    "ai": "manual"
+  },
+  {
+    "id": "lushu",
+    "name": "鹿蜀",
+    "element": "wood",
+    "role": "治疗辅助",
+    "base": {
+      "maxHp": 85,
+      "maxMp": 50,
+      "atk": 8,
+      "matk": 18,
+      "def": 7,
+      "mdef": 10,
+      "spd": 70,
+      "crit": 3
+    },
+    "growthX10": {
+      "maxHp": 80,
+      "maxMp": 35,
+      "atk": 8,
+      "matk": 22,
+      "def": 9,
+      "mdef": 12,
+      "spd": 10,
+      "crit": 0
+    },
+    "skills": ["basic_attack", "lu_song"],
+    "ai": "manual"
+  },
+  {
+    "id": "bifang",
+    "name": "毕方",
+    "element": "fire",
+    "role": "范围法攻",
+    "base": {
+      "maxHp": 80,
+      "maxMp": 55,
+      "atk": 8,
+      "matk": 20,
+      "def": 6,
+      "mdef": 9,
+      "spd": 65,
+      "crit": 5
+    },
+    "growthX10": {
+      "maxHp": 75,
+      "maxMp": 40,
+      "atk": 8,
+      "matk": 24,
+      "def": 8,
+      "mdef": 10,
+      "spd": 9,
+      "crit": 0
+    },
+    "skills": ["basic_attack", "bifang_flame"],
+    "ai": "manual"
+  },
+  {
+    "id": "zheng",
+    "name": "狰",
+    "element": "metal",
+    "role": "控制物攻",
+    "base": {
+      "maxHp": 95,
+      "maxMp": 35,
+      "atk": 17,
+      "matk": 9,
+      "def": 9,
+      "mdef": 8,
+      "spd": 58,
+      "crit": 10
+    },
+    "growthX10": {
+      "maxHp": 90,
+      "maxMp": 25,
+      "atk": 22,
+      "matk": 10,
+      "def": 11,
+      "mdef": 9,
+      "spd": 8,
+      "crit": 0
+    },
+    "skills": ["basic_attack", "zheng_knock"],
+    "ai": "manual"
+  },
+  {
+    "id": "manman",
+    "name": "蛮蛮",
+    "element": "metal",
+    "role": "联动",
+    "base": {
+      "maxHp": 70,
+      "maxMp": 40,
+      "atk": 15,
+      "matk": 10,
+      "def": 6,
+      "mdef": 7,
+      "spd": 85,
+      "crit": 6
+    },
+    "growthX10": {
+      "maxHp": 65,
+      "maxMp": 30,
+      "atk": 20,
+      "matk": 10,
+      "def": 7,
+      "mdef": 8,
+      "spd": 12,
+      "crit": 0
+    },
+    "skills": ["basic_attack"],
+    "ai": "manual"
+  },
+  {
+    "id": "dangkang",
+    "name": "当康",
+    "element": "earth",
+    "role": "防御辅助",
+    "base": {
+      "maxHp": 120,
+      "maxMp": 40,
+      "atk": 12,
+      "matk": 12,
+      "def": 12,
+      "mdef": 12,
+      "spd": 35,
+      "crit": 3
+    },
+    "growthX10": {
+      "maxHp": 120,
+      "maxMp": 30,
+      "atk": 14,
+      "matk": 14,
+      "def": 15,
+      "mdef": 14,
+      "spd": 5,
+      "crit": 0
+    },
+    "skills": ["basic_attack"],
+    "ai": "manual"
+  },
+  {
+    "id": "dijiang",
+    "name": "帝江",
+    "element": "earth",
+    "role": "增益",
+    "base": {
+      "maxHp": 100,
+      "maxMp": 55,
+      "atk": 8,
+      "matk": 16,
+      "def": 9,
+      "mdef": 12,
+      "spd": 55,
+      "crit": 4
+    },
+    "growthX10": {
+      "maxHp": 90,
+      "maxMp": 40,
+      "atk": 8,
+      "matk": 20,
+      "def": 11,
+      "mdef": 14,
+      "spd": 8,
+      "crit": 0
+    },
+    "skills": ["basic_attack"],
+    "ai": "manual"
+  },
+  {
+    "id": "jingwei",
+    "name": "精卫",
+    "element": "water",
+    "role": "持续输出",
+    "base": {
+      "maxHp": 75,
+      "maxMp": 45,
+      "atk": 12,
+      "matk": 17,
+      "def": 6,
+      "mdef": 8,
+      "spd": 75,
+      "crit": 5
+    },
+    "growthX10": {
+      "maxHp": 70,
+      "maxMp": 32,
+      "atk": 14,
+      "matk": 21,
+      "def": 8,
+      "mdef": 10,
+      "spd": 11,
+      "crit": 0
+    },
+    "skills": ["basic_attack"],
+    "ai": "manual"
+  },
+  {
+    "id": "qingya_ling",
+    "name": "青芽灵",
+    "element": "wood",
+    "role": "敌·小怪",
+    "base": {
+      "maxHp": 45,
+      "maxMp": 0,
+      "atk": 10,
+      "matk": 6,
+      "def": 5,
+      "mdef": 5,
+      "spd": 45,
+      "crit": 3
+    },
+    "growthX10": {
+      "maxHp": 45,
+      "maxMp": 0,
+      "atk": 12,
+      "matk": 6,
+      "def": 8,
+      "mdef": 6,
+      "spd": 6,
+      "crit": 0
+    },
+    "skills": ["basic_attack"],
+    "ai": "basic"
+  },
+  {
+    "id": "chisan_gu",
+    "name": "赤伞菇",
+    "element": "wood",
+    "role": "敌·治疗",
+    "base": {
+      "maxHp": 50,
+      "maxMp": 20,
+      "atk": 8,
+      "matk": 12,
+      "def": 5,
+      "mdef": 8,
+      "spd": 40,
+      "crit": 3
+    },
+    "growthX10": {
+      "maxHp": 50,
+      "maxMp": 20,
+      "atk": 10,
+      "matk": 14,
+      "def": 8,
+      "mdef": 10,
+      "spd": 5,
+      "crit": 0
+    },
+    "skills": ["basic_attack", "leaf_umbrella"],
+    "ai": "basic"
+  },
+  {
+    "id": "cangyan_wolf_king",
+    "name": "苍岩狼王",
+    "element": "earth",
+    "role": "敌·首领",
+    "base": {
+      "maxHp": 64,
+      "maxMp": 20,
+      "atk": 24,
+      "matk": 10,
+      "def": 14,
+      "mdef": 10,
+      "spd": 55,
+      "crit": 8
+    },
+    "growthX10": {
+      "maxHp": 64,
+      "maxMp": 20,
+      "atk": 26,
+      "matk": 10,
+      "def": 16,
+      "mdef": 12,
+      "spd": 6,
+      "crit": 0
+    },
+    "skills": ["basic_attack", "bite"],
+    "ai": "boss_wolf",
+    "isBoss": true
+  }
+]

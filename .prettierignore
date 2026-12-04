@@ -1,0 +1,6 @@
+docs/
+AGENTS.md
+pnpm-lock.yaml
+.pnpm-store/
+coverage/
+dist/

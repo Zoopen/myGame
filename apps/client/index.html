@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f3e9" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+    <title>万灵录 · 关卡战斗</title>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="mast-inner">
+        <div class="wordmark"><span class="seal" aria-hidden="true">山</span>万灵录</div>
+        <nav class="view-nav" aria-label="战斗模式">
+          <a id="battle-link" href="./">关卡战斗</a>
+          <a id="demo-link" href="?mode=demo">战场演示</a>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <div class="stage-title">
+        <div>
+          <div class="stage-id" id="stage-id"></div>
+          <h1 id="stage-name"></h1>
+        </div>
+        <div class="round-counter">回合 <strong id="round-number">00</strong></div>
+      </div>
+      <div class="battle-layout">
+        <section class="board-panel panel" aria-label="战场及播放控制">
+          <header class="panel-heading">
+            <h2>战场</h2>
+            <div class="legend">
+              <span class="player-color">我方</span><span class="enemy-color">敌方</span>
+            </div>
+          </header>
+          <div class="board" id="board" role="img" aria-label="双方阵位与战斗动画"></div>
+          <div class="controls" id="controls">
+            <span class="phase" id="phase" role="status">载入中</span>
+            <div class="buttons">
+              <label class="auto-toggle" id="auto-control" hidden>
+                <input id="auto-battle" type="checkbox" role="switch" disabled />自动战斗
+              </label>
+              <button type="button" id="speed" aria-pressed="false" aria-label="2 倍速" disabled>
+                2× 倍速
+              </button>
+              <button type="button" id="skip" class="primary" hidden>跳过本回合</button>
+              <button type="button" id="start" class="primary" hidden>开始演示</button>
+            </div>
+          </div>
+          <form id="orders" hidden>
+            <header class="orders-heading">
+              <h2>回合指令</h2>
+              <button type="submit" class="primary" id="commit">执行本回合</button>
+            </header>
+            <div id="order-list"></div>
+          </form>
+          <section class="settlement" id="settlement" aria-labelledby="result-title" hidden>
+            <div>
+              <h2 id="result-title" tabindex="-1"></h2>
+              <ul id="result-detail">
+                <li id="result-rounds"></li>
+                <li id="result-player"></li>
+                <li id="result-enemy"></li>
+                <li id="result-seed"></li>
+              </ul>
+              <p id="result-unlock" hidden></p>
+            </div>
+            <div class="buttons">
+              <button type="button" id="retry">再战本关</button>
+              <button type="button" class="primary" id="next" hidden></button>
+            </div>
+          </section>
+        </section>
+        <aside class="roster panel" aria-label="双方出战阵容">
+          <header class="panel-heading"><h2>出战阵容</h2></header>
+          <div class="squad">
+            <h3 class="player-color">我方</h3>
+            <ul id="player-units"></ul>
+          </div>
+          <div class="squad">
+            <h3 class="enemy-color">敌方</h3>
+            <ul id="enemy-units"></ul>
+          </div>
+          <p id="unlocked-species" hidden></p>
+        </aside>
+      </div>
+      <section class="record panel">
+        <header class="panel-heading">
+          <h2>战斗记录</h2>
+          <span id="log-count"></span>
+        </header>
+        <p id="empty-log">等待第一回合。</p>
+        <ol id="log" tabindex="0" aria-label="战斗记录，按发生顺序排列" hidden></ol>
+      </section>
+    </main>
+    <template id="unit-template">
+      <li class="unit">
+        <div class="unit-head">
+          <strong class="unit-name"></strong><small class="unit-slot"></small>
+        </div>
+        <div class="vitals"><span class="hp"></span><span class="mp"></span></div>
+        <progress aria-label="剩余生命"></progress><span class="status"></span>
+      </li>
+    </template>
+    <template id="order-template">
+      <fieldset class="order-row">
+        <legend><strong class="actor-name"></strong><small class="actor-mp"></small></legend>
+        <div class="order-inputs">
+          <div class="actions"></div>
+          <label class="target-field">
+            <span class="target-label"></span
+            ><select></select
+            ><span class="fixed-target"></span>
+          </label>
+        </div>
+      </fieldset>
+    </template>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

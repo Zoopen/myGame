@@ -1,0 +1,31 @@
+{
+  "name": "wanlinglu",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.4",
+  "engines": {
+    "node": ">=24.18.0 <25"
+  },
+  "scripts": {
+    "dev": "vite apps/client",
+    "build:client": "vite build apps/client",
+    "typecheck": "tsc -p packages/battle-core && tsc -p tsconfig.json",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "sim": "node packages/sim/src/cli.ts",
+    "data:validate": "node packages/data/src/validate.ts",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "fast-check": "^4.11.0",
+    "prettier": "3.10.1",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "8.74.0",
+    "vite": "^8.0.0",
+    "vitest": "5.1.2"
+  }
+}
