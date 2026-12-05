@@ -8,6 +8,7 @@ import { createBattlefield } from '../battlefield.ts';
 import { RoundPlayback } from '../playback.ts';
 import { cachedDye, dyeImage, hasParts, swatchColor } from './dye-render.ts';
 import type { PartColor } from './dye.ts';
+import { foxDataUrl } from './vector-fox.ts';
 import {
   acceptWash,
   aptScore,
@@ -155,12 +156,22 @@ function applyParts(
   img.dataset.want = JSON.stringify(parts);
 }
 
-function portrait(species: string, look: Look, extra = '', parts?: Record<string, PartColor>) {
+const useVector = (species: string) => species === 'jiuweihu' && !!save.vectorFox;
+
+function portrait(
+  species: string,
+  look: Look,
+  extra = '',
+  parts?: Record<string, PartColor>,
+  vector = useVector(species),
+) {
   const wrap = h('div', { class: 'portrait ' + extra });
   const unitArt = art.units.get(species);
   const body = h('div', { class: 'body' });
-  const dyed = unitArt && hasParts(parts) && partDyeSpec(species);
-  if (unitArt) {
+  const dyed = (vector || unitArt) && hasParts(parts) && partDyeSpec(species);
+  if (vector) {
+    body.append(h('img', { src: foxDataUrl(parts ?? {}), alt: '', draggable: 'false' }));
+  } else if (unitArt) {
     const img = h('img', { src: unitArt.url, alt: '', draggable: 'false' });
     if (unitArt.facing === 'left') img.style.transform = 'scaleX(-1)';
     if (dyed) applyParts(img, species, unitArt.url, parts!);
@@ -305,7 +316,12 @@ async function watchBattle() {
   try {
     // 用出战灵兽的染色立绘重建战场（同一物种多只时以靠前的一只为准）。
     const units = new Map(art.units);
+    if (save.vectorFox) units.set('jiuweihu', { url: foxDataUrl(), facing: 'right' });
     for (const pet of [...teamPetsOf()].reverse()) {
+      if (useVector(pet.species)) {
+        units.set(pet.species, { url: foxDataUrl(pet.parts ?? {}), facing: 'right' });
+        continue;
+      }
       const base = art.units.get(pet.species);
       if (base && hasParts(pet.parts) && partDyeSpec(pet.species)) {
         units.set(pet.species, { ...base, url: await dyeImage(pet.species, base.url, pet.parts) });
@@ -559,6 +575,38 @@ function partDyePanel(pet: Pet) {
   return h(
     'div',
     { class: 'dye part-dye' },
+    pet.species === 'jiuweihu' &&
+      h(
+        'div',
+        { class: 'style-compare' },
+        h('h3', {}, '画风对比', h('small', {}, '点选后全游戏的九尾狐都换成这种画风')),
+        h(
+          'div',
+          { class: 'palette styles', role: 'radiogroup', 'aria-label': '画风' },
+          ...(
+            [
+              ['手绘', false],
+              ['矢量', true],
+            ] as const
+          ).map(([name, vector]) =>
+            h(
+              'button',
+              {
+                type: 'button',
+                role: 'radio',
+                'aria-checked': String(!!save.vectorFox === vector),
+                onclick: () => {
+                  save.vectorFox = vector;
+                  persist();
+                  render();
+                },
+              },
+              portrait(pet.species, pet.look, 'lg', pet.parts, vector),
+              name,
+            ),
+          ),
+        ),
+      ),
     // 窄屏时大头像在上方滚走了，这里放一个吸顶预览，边选边看。
     h('div', { class: 'dye-preview', 'aria-hidden': 'true' }, petPortrait(pet, 'lg')),
     h(

@@ -510,6 +510,14 @@
     0 0 0 2px var(--card),
     0 0 0 4px var(--teal);
 }
+.palette.styles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  justify-items: center;
+}
+.palette.styles .portrait.lg {
+  width: min(150px, 36vw);
+  height: min(150px, 36vw);
+}
 .palette.thumbs {
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
 }

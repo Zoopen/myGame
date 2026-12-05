@@ -3,6 +3,8 @@ import { loadTables } from '@wanlinglu/data';
 import { classify, hslToRgb, recolor, rgbToHsl } from '../src/proto/dye.ts';
 import type { DyeSpec, Pixels } from '../src/proto/dye.ts';
 import { acceptWash, newGame, partDyeSpec, wash } from '../src/proto/logic.ts';
+import { swatchColor } from '../src/proto/dye-render.ts';
+import { foxSvg } from '../src/proto/vector-fox.ts';
 
 // 一行 4 个像素：橙色毛、奶白毛、绿色饰品、透明。
 function strip(): Pixels {
@@ -81,5 +83,17 @@ describe('分部位染色原型（docs/proto-growth.md）', () => {
     fox.parts = { fur: { hue: 1, sat: 2, light: 3 } };
     acceptWash(save, fox.id, result);
     expect(fox.parts).toEqual({ fur: { hue: 1, sat: 2, light: 3 } });
+  });
+
+  it('矢量九尾狐：各部位主色与色板显示的颜色一致', () => {
+    const spec = partDyeSpec('jiuweihu')!;
+    const fur = spec.parts.find((p) => p.id === 'fur')!;
+    const pick = { hue: 205, sat: 85, light: 105 };
+    expect(foxSvg()).toContain(
+      `fill="${swatchColor({ hue: fur.baseHue, sat: 100, light: 100 }, fur.sample)}"`,
+    );
+    const dyed = foxSvg({ fur: pick });
+    expect(dyed).toContain(`fill="${swatchColor(pick, fur.sample)}"`);
+    expect(dyed.startsWith('<svg')).toBe(true);
   });
 });

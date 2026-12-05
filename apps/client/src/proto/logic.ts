@@ -70,6 +70,8 @@ export interface Save {
   wins: number;
   giftProgress: number;
   beasts: string[];
+  /** 画风对照：九尾狐改用矢量版。 */
+  vectorFox?: boolean;
 }
 
 type Rng = { next(): number };
