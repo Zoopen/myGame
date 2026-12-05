@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#193f39" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/proto/proto.css" />
+    <title>万灵录 · 灵兽园</title>
+  </head>
+  <body class="proto">
+    <header class="mast">
+      <div class="wordmark"><span class="seal" aria-hidden="true">灵</span>万灵录</div>
+      <div class="stage-chip">
+        <span class="stage-id">养成原型</span>
+        <h1>灵兽园</h1>
+      </div>
+      <nav class="view-nav" aria-label="页面">
+        <a href="./">闯关</a>
+        <a href="./proto.html" aria-current="page">灵兽园</a>
+      </nav>
+    </header>
+    <div class="purse" id="purse" aria-label="背包"></div>
+    <nav class="tabs" role="tablist" aria-label="灵兽园">
+      <button type="button" role="tab" data-tab="adventure">历练</button>
+      <button type="button" role="tab" data-tab="pets">灵兽</button>
+      <button type="button" role="tab" data-tab="forge">灵器坊</button>
+      <button type="button" role="tab" data-tab="beasts">神兽录</button>
+    </nav>
+    <main class="proto-main" id="view"></main>
+    <div class="reveal" id="reveal" hidden></div>
+    <div class="watch" id="watch" hidden>
+      <div class="watch-card">
+        <div class="arena"><div class="board" id="watch-board"></div></div>
+        <div class="watch-bar">
+          <span id="watch-phase">观战</span>
+          <button type="button" id="watch-skip">跳过</button>
+          <button type="button" id="watch-close" class="primary" hidden>收下战利品</button>
+        </div>
+      </div>
+    </div>
+    <footer class="proto-foot">
+      原型只用于体验验证，数值随时会改。存档保存在本机浏览器。
+      <button type="button" id="reset">重新开始</button>
+    </footer>
+    <script type="module" src="/src/proto/main.ts"></script>
+  </body>
+</html>
