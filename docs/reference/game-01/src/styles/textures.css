@@ -1,0 +1,20 @@
+.sprite-hero{background-image:url(/assets/sprites/hero.webp)}
+.sprite-fox{background-image:url(/assets/sprites/fox.webp)}
+.sprite-turtle{background-image:url(/assets/sprites/turtle.webp)}
+.sprite-deer{background-image:url(/assets/sprites/deer.webp)}
+.sprite-foxMut{background-image:url(/assets/sprites/foxMut.webp)}
+.sprite-turtleMut{background-image:url(/assets/sprites/turtleMut.webp)}
+.sprite-sprout{background-image:url(/assets/sprites/sprout.webp)}
+.sprite-shroom{background-image:url(/assets/sprites/shroom.webp)}
+.sprite-wolf{background-image:url(/assets/sprites/wolf.webp)}
+.sprite-turtleLord{background-image:url(/assets/sprites/turtleLord.webp)}
+.sprite-moonLord{background-image:url(/assets/sprites/moonLord.webp)}
+.sprite-shroomMut{background-image:url(/assets/sprites/shroomMut.webp)}
+.scene-0{background-image:url(/assets/scenes/scene-0.webp)}
+.scene-1{background-image:url(/assets/scenes/scene-1.webp)}
+.scene-2{background-image:url(/assets/scenes/scene-2.webp)}
+.sprite-otter{background-image:url(/assets/sprites/otter.webp)}
+.sprite-otterMut{background-image:url(/assets/sprites/otterMut.webp)}
+.casting .sprite-otter{background-image:url(/assets/sprites/otter-casting.webp)}
+.casting .sprite-otterMut{background-image:url(/assets/sprites/otterMut-casting.webp)}
+.scene-3{background-image:url(/assets/scenes/scene-3.webp)}

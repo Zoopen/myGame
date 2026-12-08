@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>珍珑残局 · 四场斗法试炼</title>
+<style>
+:root {
+  --ink:#213830; --muted:#596b60; --jade:#215e4c; --forest:#163e34;
+  --sage:#e2efe5; --rust:#984531; --clay:#f6e7de; --gold:#f5d68e;
+  --line:#d6dbce; --paper:#f5f4ec; --card:#fffef8;
+  --serif:"Songti SC","STSong",serif; --sans:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.45 var(--sans)}
+h1,h2,h3,p{margin:0}button{color:inherit;font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:5px;touch-action:manipulation}
+button:focus-visible,summary:focus-visible{outline:3px solid #c48727;outline-offset:3px}
+button:disabled{cursor:default}button:disabled:not(.event){opacity:.55}
+[hidden]{display:none!important}
+.frame{width:min(1120px,calc(100% - 56px));margin:auto}
+.mast{background:var(--card);border-bottom:1px solid var(--line)}
+.mast .frame,.brand,.progress,.heading,.section-head,.row,.stage-nav,.controls-end,.buttons,.dialog-actions,.board-caption{display:flex;align-items:center}
+.mast .frame,.heading,.section-head,.controls-end{justify-content:space-between}
+.mast .frame{height:55px}.brand{gap:10px;font:700 23px var(--serif);letter-spacing:.08em}
+.seal{background:var(--rust);color:#fff6dd;border:3px double #faf0db;padding:1px 4px;font:700 22px/1.15 var(--serif)}
+.progress,.digits,.tiny,.board-caption{font-size:13px;color:var(--muted)}.progress,.board-caption,.buttons,.dialog-actions{gap:8px}
+.marks{display:flex;gap:4px}.marks i{width:16px;height:4px;background:var(--line)}.marks .current{background:var(--jade)}.marks .done{background:#ae8b4b}
+main{padding:20px 0 30px}.heading{gap:14px;margin-bottom:14px}.chapter{color:var(--rust);font-size:13px;font-weight:700;letter-spacing:.14em}
+h1{font:700 clamp(29px,3vw,39px)/1.2 var(--serif)}.goal{margin-top:4px;color:var(--muted)}
+.round-counter{white-space:nowrap;font-size:14px;color:var(--muted)}.round-counter strong{margin-left:5px;color:var(--jade);font:650 26px ui-monospace,monospace}
+.guide{display:flex;align-items:baseline;gap:12px;margin-bottom:12px;padding:10px 15px;color:#533d20;background:#f6ebcb;border-left:4px solid #b58130;border-radius:3px;font-size:15px}
+.guide strong{white-space:nowrap}.section-head{gap:9px;margin-bottom:9px}.section-head .row{gap:9px}h2{font:700 21px/1.2 var(--serif)}
+.timeline{background:var(--forest);color:#fff9e5;padding:13px 16px 14px;border-radius:8px;scroll-margin-top:8px}
+.live,.speed,.chip,.feedback{font-variant-numeric:tabular-nums}.live{color:#e1e9db;border:1px solid #719482;border-radius:3px;padding:1px 6px;font-size:13px}
+.timeline .tiny{color:#d0e0d1}.timeline-tools{display:flex;gap:12px;align-items:center}.skip{padding:6px 10px;background:var(--gold);border:none;color:#42300d;font-weight:650}
+.track{display:grid;grid-template-columns:repeat(var(--events,3),minmax(0,1fr));gap:8px;padding:5px 3px}
+.event{padding:8px 10px;text-align:left;border:1px solid #547467;border-top:3px solid #a3cbb3;border-radius:4px;background:#254e40;color:#fff9e7;min-width:0;display:grid;align-content:start;gap:4px}
+.event.enemy{border-top-color:#e4a082}.event:hover:enabled,.event[aria-pressed=true]{background:#345e4d}.event[aria-pressed=true]{outline:2px solid var(--gold)}
+.event-meta,.event-main,.tags{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}.event-meta{justify-content:space-between;font-size:12px;color:#dae7db}.speed{font-weight:700}
+.event-main b{font-size:18px}.move,.event-note{font-size:14px}.tags{gap:4px;min-height:19px}.event-note{color:#dbe5d9}
+.chip,.feedback{display:inline-block;border-radius:3px;padding:1px 6px;font-size:13px;font-weight:600}
+.warn{background:#ffdc91;color:#4c3412}.guard{background:#b3e6d6;color:#154f41}.ult{background:#e4d3ff;color:#4f2e77}.danger{background:#ffc0a5;color:#672e1d}.dim{background:#dce2d8;color:#405045}
+.event.play-current{position:relative;z-index:1;transform:scale(1.027);outline:2px solid var(--gold);background:#496244;box-shadow:0 2px 12px #0c241988}
+.event.play-past,.event.play-next{opacity:.60}.event.play-current .event-meta{color:var(--gold)}
+.inspect-detail{margin-top:8px;padding-top:7px;border-top:1px solid #587462;color:#e9f0df;font-size:14px}
+.stance{display:flex;align-items:center;gap:17px;padding:9px 15px;background:#e9eee3;border:1px solid #bdcdbd;border-radius:6px;margin-top:8px}
+.stance b{font:700 19px var(--serif)}.stance small{font-size:13px;color:var(--muted)}.switch{display:inline-flex;gap:4px;background:#d9e3d7;border-radius:6px;padding:3px}
+.switch button{min-height:42px;min-width:95px;border:0;background:transparent;font-weight:650;font-size:17px}
+.switch button[aria-pressed=true]{background:var(--jade);color:#fff;box-shadow:0 1px 3px #1d412733}
+.board-section,.commands{margin-top:15px}.linkbtn{background:none;color:var(--jade);border:0;text-decoration:underline;text-underline-offset:2px}
+.battlefield{display:grid;grid-template-columns:1fr 1fr;gap:12px}.team{min-width:0;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)}
+.team-head{padding:5px 12px;background:var(--sage);color:var(--jade);border-left:4px solid var(--jade)}.team-head h3{font-size:15px}
+.enemy .team-head{background:var(--clay);color:var(--rust);border-color:var(--rust)}
+.unit{position:relative;padding:9px 12px}.unit+.unit{border-top:1px solid var(--line)}.down .unit-title{opacity:.62}
+.unit-title,.statline,.hp,.statusline,.effects{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.unit-glyph,.order-glyph{width:29px;height:29px;display:inline-grid;place-items:center;background:var(--sage);color:var(--jade);border-radius:4px;font:700 18px var(--serif)}
+.enemy .unit-glyph{background:var(--clay);color:var(--rust)}.unit-name{font-weight:650}.u-speed,.statline,.status{font-size:13px}.u-speed{color:var(--muted)}
+.statline{margin-left:auto}.hp i{display:inline-block;width:46px;height:5px;background:#dce2d7}.hp i b{display:block;height:100%;background:var(--jade)}.enemy .hp i b{background:var(--rust)}
+.rage{color:#8a461e;font-weight:650}.statusline,.intent,.effects{margin:4px 0 0 36px}.statusline:empty,.effects:empty{display:none}
+.status{color:var(--jade)}.status.bad{color:var(--rust)}.intent{display:flex;gap:4px 13px;flex-wrap:wrap;font-size:13px}.intent b{font-weight:500;color:var(--muted);margin-right:4px}
+.unit.acting{box-shadow:inset 3px 0 #bc9249}.unit.struck{animation:result-glow .6s ease-out}.effects{gap:4px}.feedback{padding:3px 8px;font-size:14px}
+@keyframes result-glow{from{background:#f6df9f}to{background:var(--card)}}
+.commands{padding:13px 15px;border:1px solid var(--line);border-radius:7px;background:var(--card)}
+.orders{display:grid;grid-template-columns:repeat(var(--allies,2),minmax(0,1fr));gap:10px}
+.order{min-width:0;background:#f6f7ef;border:1px solid #d9dfd1;padding:8px 10px;border-radius:5px}
+.order-name{font:700 18px var(--serif);margin:0 0 6px}.choices{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.choices+.choices{margin-top:6px}
+.choices>span:first-child{color:var(--muted);font-size:13px;margin-right:2px}.choice{padding:4px 9px;min-height:35px;color:var(--ink);line-height:1.25}
+.choice[aria-pressed=true]{color:white;background:var(--jade);border-color:var(--jade);box-shadow:inset 0 -2px 0 #173f31}
+.choice small{display:block;font-size:12px;font-weight:400;margin-top:2px}.target-choice{font-size:14px;min-height:32px}
+.choice:enabled:hover:not([aria-pressed=true]){border-color:var(--jade)}.scope,.terminal-label{color:var(--muted);font-size:14px}
+.controls-end{gap:10px;flex-wrap:wrap;margin-top:12px}.stage-nav{gap:4px;color:var(--muted);font-size:14px}.stage-nav span{margin-right:3px}.stage-nav button{padding:4px 9px;min-height:33px}.stage-nav [aria-current=step]{background:var(--sage);border-color:#96b39d;font-weight:700}
+.primary,.secondary{padding:7px 15px;min-height:39px;font-weight:650}.primary{color:white;background:var(--jade);border-color:var(--jade)}.primary:enabled:hover{background:var(--forest)}
+.receipt{margin-top:10px;padding:7px 10px;border-left:3px solid #a48143;background:#f6efdd;font-size:14px}.receipt summary{cursor:pointer}.receipt ol{margin:6px 0;padding-left:20px}.receipt li+li{margin-top:4px}
+dialog{width:min(430px,calc(100% - 32px));border:1px solid #a5b7a8;border-radius:7px;background:var(--card);color:var(--ink);padding:22px;box-shadow:0 20px 70px #14291f55}dialog::backdrop{background:#14291f88}dialog h2{font-size:29px;margin:4px 0 8px}.dialog-body{line-height:1.7;color:var(--muted)}.result-hp{color:var(--ink);font-weight:600}.dialog-actions{margin-top:15px;flex-wrap:wrap}.win-title{color:var(--jade)}.loss-title{color:var(--rust)}
+@media(max-width:800px){
+  .frame{width:calc(100% - 24px)}.mast .frame{height:49px}.track{gap:5px}.board-section,.commands{margin-top:12px}
+  .orders{grid-template-columns:1fr}.order{display:flex;align-items:center;flex-wrap:wrap;gap:5px 13px}.order-name,.choices+.choices{margin:0}
+  .statline{margin-left:0}.unit-title{gap:5px}.hp i{width:28px}.intent,.statusline,.effects{margin-left:0}
+}
+@media(max-width:650px){
+  main{padding-top:13px}.frame{width:calc(100% - 20px)}.guide{display:block;font-size:14px;padding:8px 10px}.guide strong{margin-right:8px}
+  .timeline{padding:10px}.track{display:flex;overflow-x:auto;scrollbar-width:thin;padding:5px 4px 7px}.event{flex:1 0 104px;max-width:100%;padding:6px;gap:2px}
+  .event-main{display:grid;gap:1px}.move,.event-note{font-size:13px}.event-main b{font-size:16px}.chip{font-size:12px}
+  .battlefield{gap:6px}.unit{padding:6px}.team-head{padding:4px 7px}.unit-title{gap:4px}.unit-glyph{width:23px;height:25px;font-size:16px}
+  .statline{width:100%}.unit-name{font-size:15px}.intent{display:grid;gap:2px}.intent b,.intent{font-size:12px}.hp i{width:22px}
+  .stance{gap:5px 10px;padding:7px 10px;flex-wrap:wrap}.switch button{min-width:68px}.stance b{font-size:16px}
+  .commands{padding:10px}.board-caption{font-size:12px}.order{display:block}.order-name{margin-bottom:5px}.choices+.choices{margin-top:5px}
+  .buttons{margin-left:auto}.marks i{width:11px}.heading{margin-bottom:9px}.round-counter strong{font-size:22px}.goal{font-size:14px}.playing .intent{display:none}
+  .playing .timeline-tools .tiny,.playing .stance{display:none}
+  .timeline h2,.live,.skip{white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){.unit.struck{animation:none;background:#f6edcb}.event.play-current{transform:none}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="frame"><div class="brand"><span class="seal" aria-hidden="true">弈</span>珍珑残局</div><div class="progress"><span>斗法试炼</span><span class="marks" id="marks" aria-hidden="true"></span><span class="digits" id="stageCount"></span></div></div></header>
+<main class="frame">
+<section class="heading" aria-labelledby="stageTitle"><div><p class="chapter" id="chapter"></p><h1 id="stageTitle"></h1><p class="goal" id="goal"></p></div><div class="round-counter" id="round"></div></section>
+<aside class="guide" id="guide" hidden><strong>局势提示</strong><span id="guideText"></span></aside>
+<section class="timeline" id="timeline" aria-labelledby="timeTitle"><div class="section-head"><div class="row"><h2 id="timeTitle">行动顺序</h2><span class="live" id="mode" role="status"></span></div><div class="timeline-tools"><span class="tiny">速度由高到低</span><button class="skip" id="skip" hidden>跳过动画</button></div></div><div class="track" id="track"></div><p class="inspect-detail" id="inspect" hidden></p></section>
+<div class="stance" id="stance" hidden></div>
+<section class="board-section" aria-labelledby="boardTitle"><div class="section-head"><h2 id="boardTitle">战场局势</h2><div class="board-caption"><span id="boardMode"></span><button class="linkbtn" id="uninspect" hidden>退出查看</button></div></div><div class="battlefield" id="board"></div></section>
+<section class="commands" aria-labelledby="ordersTitle"><div class="section-head"><h2 id="ordersTitle">选择招式</h2></div><div class="orders" id="orders"></div><div id="receipt"></div><div class="controls-end"><nav class="stage-nav" id="stages" aria-label="切换关卡"></nav><div class="buttons"><button class="secondary" id="restart">重开本关</button><button class="primary" id="commit">提交本轮</button></div></div></section>
+</main>
+<dialog id="resultDialog" aria-labelledby="resultTitle"><p class="chapter" id="resultStage"></p><h2 id="resultTitle"></h2><div class="dialog-body" id="resultBody"></div><div class="dialog-actions" id="resultActions"></div></dialog>
+<noscript>请开启 JavaScript 后试玩。</noscript>
+<script>
+/* 编译自已定案的核心战斗推演引擎和四场配置 */
+"use strict";
+const skills = {
+    stab: { aim: "foe", damage: 4 }, // 直刺
+    sweep: { aim: "allFoes", damage: 2 },
+    thrust: { aim: "foe", damage: 4 }, // 快刀突刺
+    storm: { aim: "allFoes", damage: 4 },
+    spin: { aim: "allFoes", damage: 4 },
+    jab: { aim: "foe", damage: 2 }, // 司盾使后备普攻
+    flagHit: { aim: "foe", damage: 1 },
+    runeHit: { aim: "foe", damage: 1 },
+    seal: { aim: "foe" },
+    press: { aim: "foeWithRage" },
+    ward: { aim: "ally" },
+    cleanse: { aim: "ally" },
+    guard: { aim: "otherAlly" },
+    ready: { aim: "selfTeam" } // 预备群盾，提交时不锁定分支
+};
+function unitOf(s, id) {
+    const u = s.units.find(unit => unit.id === id);
+    if (!u)
+        throw new Error("未知单位 " + id);
+    return u;
+}
+function actualAction(u, a) {
+    if (a.skill !== "ready")
+        return { skill: a.skill, target: a.target };
+    if (u.rage === null || !u.fallback)
+        throw new Error("预备特技缺少怒条或后备招");
+    return u.rage === 3 ? { skill: "groupShield" } : { ...u.fallback };
+}
+function buildOrders(s, draft) {
+    const orders = new Map();
+    function add(a, side) {
+        const u = unitOf(s, a.actor);
+        if (u.side !== side)
+            throw new Error("指令阵营错误");
+        if (side === "enemy" && u.hp === 0)
+            return;
+        if (u.hp === 0 || orders.has(u.id) || !u.skills.includes(a.skill))
+            throw new Error("倒地、重复下令或技能未开放");
+        const aim = skills[a.skill].aim;
+        if (aim === "allFoes" || aim === "selfTeam") {
+            if (a.target !== undefined)
+                throw new Error("群体技能无需单体目标");
+        }
+        else {
+            if (a.target === undefined)
+                throw new Error("缺少单体目标");
+            const t = unitOf(s, a.target);
+            const wantsAlly = aim === "ally" || aim === "otherAlly";
+            if ((t.side === u.side) !== wantsAlly || (aim === "otherAlly" && t.id === u.id)
+                || (aim === "foeWithRage" && t.rage === null)
+                || (side === "ally" && t.hp === 0))
+                throw new Error("目标不合法");
+        }
+        orders.set(u.id, a);
+    }
+    for (const a of draft.actions)
+        add(a, "ally");
+    for (const a of s.encounter.enemyTurns[s.turn - 1])
+        add(a, "enemy");
+    if (orders.size !== s.units.filter(u => u.hp > 0).length)
+        throw new Error("本轮有存活单位尚未下令");
+    return orders;
+}
+function view(units) {
+    return units.map(({ id, hp, speed, rage, shield, shieldExpireTurn, sealed, ward, guardedBy }) => ({ id, hp, speed, rage, shield, shieldExpireTurn, sealed, ward, guardedBy }));
+}
+function simulateTurn(state, playerActions) {
+    if (state.result !== "ongoing")
+        throw new Error("战斗已结束");
+    const next = structuredClone(state);
+    const events = [];
+    if (playerActions.foxStance !== undefined) {
+        if (!next.fox)
+            throw new Error("本场没有灵狐");
+        const fox = unitOf(next, next.fox.id);
+        const speed = playerActions.foxStance === "fast" ? 90 : 50;
+        if (speed !== fox.speed) {
+            if (fox.hp === 0 || next.fox.shiftsLeft === 0)
+                throw new Error("不能换位");
+            fox.speed = speed;
+            next.fox.shiftsLeft -= 1;
+        }
+    }
+    const pending = buildOrders(next, playerActions);
+    const queue = next.units.filter(u => u.hp > 0).sort((a, b) => b.speed - a.speed);
+    const initial = new Map(queue.map(u => [u.id, actualAction(u, pending.get(u.id)).skill]));
+    const latestRise = new Map();
+    function changeRage(e, u, delta, cause) {
+        if (u.hp === 0 || u.rage === null)
+            return 0;
+        const before = u.rage;
+        const after = Math.max(0, Math.min(3, before + delta));
+        if (before === after)
+            return 0;
+        u.rage = after;
+        e.rageChanges.push({ unit: u.id, before, after, cause });
+        const order = pending.get(u.id);
+        if (order?.skill === "ready" && (before === 3) !== (after === 3)) {
+            const fallback = u.fallback.skill;
+            e.intentChanges.push({ unit: u.id, from: before === 3 ? "groupShield" : fallback,
+                to: after === 3 ? "groupShield" : fallback, cause });
+            if (after === 3)
+                latestRise.set(u.id, { eventIndex: e.index, cause });
+            else
+                latestRise.delete(u.id);
+        }
+        return after - before;
+    }
+    function damage(e, intended, raw, single) {
+        const candidate = single && intended.guardedBy !== null
+            ? unitOf(next, intended.guardedBy) : null;
+        const guard = candidate && candidate.hp > 0 ? candidate : null;
+        const receiver = guard ?? intended;
+        if (guard)
+            intended.guardedBy = null;
+        const wardBlocked = receiver.ward ? Math.min(2, raw) : 0;
+        receiver.ward = false;
+        const shieldBlocked = Math.min(receiver.shield, raw - wardBlocked);
+        receiver.shield -= shieldBlocked;
+        if (receiver.shield === 0)
+            receiver.shieldExpireTurn = null;
+        const hpLost = Math.min(receiver.hp, raw - wardBlocked - shieldBlocked);
+        receiver.hp -= hpLost;
+        if (hpLost > 0)
+            changeRage(e, receiver, 1, "hit");
+        const owner = guard?.hasReturnBook
+            ? next.units.find(u => u.side === guard.side && u.hp > 0 && u.rage !== null)
+            : undefined;
+        const fromBook = owner ? changeRage(e, owner, 2, "book") : 0;
+        e.hits.push({ intendedTarget: intended.id, actualTarget: receiver.id,
+            guardedBy: guard?.id ?? null, raw, wardBlocked, shieldBlocked, hpLost,
+            passiveTriggered: Boolean(owner), passiveRecipient: owner?.id ?? null,
+            rageGainedFromPassive: fromBook });
+    }
+    function execute(e, u, a) {
+        if (u.hp === 0 || u.sealed) {
+            e.outcome = u.hp === 0 ? "actorDown" : "sealed";
+            return;
+        }
+        const actual = actualAction(u, a); // 在本人行动时重新读取怒气
+        const t = actual.target === undefined ? null : unitOf(next, actual.target);
+        e.target = t?.id ?? null;
+        if (t?.hp === 0) {
+            e.outcome = "targetDown";
+            e.isWasted = true;
+            return;
+        }
+        e.executedSkill = actual.skill;
+        if (actual.skill === "groupShield") {
+            e.switchedToUltimate = e.plannedAtStart !== "groupShield";
+            if (e.switchedToUltimate)
+                e.switchSource = latestRise.get(u.id);
+            changeRage(e, u, -3, "cost");
+            for (const ally of next.units.filter(x => x.side === u.side && x.hp > 0)) {
+                ally.shield = 3;
+                ally.shieldExpireTurn = next.turn + 1;
+            }
+            return;
+        }
+        const rule = skills[actual.skill];
+        if ("damage" in rule) {
+            if (rule.aim === "allFoes") {
+                // 锁定行动开始时全部活目标，整条群伤执行完才做胜负判定
+                const targets = next.units.filter(x => x.side !== u.side && x.hp > 0);
+                for (const enemy of targets)
+                    damage(e, enemy, rule.damage, false);
+            }
+            else {
+                damage(e, t, rule.damage, true);
+            }
+            return;
+        }
+        switch (actual.skill) {
+            case "seal":
+                t.sealed = true;
+                break;
+            case "cleanse":
+                if (!t.sealed) {
+                    e.isWasted = true;
+                    e.outcome = "noSeal";
+                }
+                t.sealed = false;
+                break;
+            case "guard":
+                t.guardedBy = u.id;
+                break;
+            case "ward":
+                t.ward = true;
+                break;
+            case "press":
+                changeRage(e, t, -1, "press");
+                break;
+        }
+    }
+    for (const u of queue) {
+        const a = pending.get(u.id);
+        pending.delete(u.id); // 本人花怒及行动后的涨怒不改写自身历史
+        const e = { index: events.length, turn: next.turn,
+            actor: u.id, speed: u.speed, requestedSkill: a.skill, plannedAtStart: initial.get(u.id),
+            executedSkill: null, target: a.target ?? null, outcome: "applied", isWasted: false,
+            switchedToUltimate: false, switchSource: null, hits: [], rageChanges: [],
+            intentChanges: [], after: [] };
+        execute(e, u, a);
+        e.after = view(next.units);
+        events.push(e);
+        if (next.encounter.mustSurvive.some(id => unitOf(next, id).hp === 0))
+            next.result = "loss";
+        else if (unitOf(next, next.encounter.target).hp === 0)
+            next.result = "win";
+        if (next.result !== "ongoing")
+            break;
+    }
+    if (next.result === "ongoing") {
+        for (const u of next.units) {
+            u.sealed = false;
+            u.ward = false;
+            u.guardedBy = null;
+            if (u.shieldExpireTurn !== null && u.shieldExpireTurn <= next.turn) {
+                u.shield = 0;
+                u.shieldExpireTurn = null;
+            }
+        }
+        if (next.turn === next.encounter.lastTurn)
+            next.result = "loss";
+        else
+            next.turn += 1;
+    }
+    return { nextState: next, timelineEvents: events, battleResult: next.result };
+}
+function previewTurn(committed, draft) {
+    return simulateTurn(committed, draft).timelineEvents;
+}
+function commitTurn(committed, draft) {
+    return simulateTurn(committed, draft);
+}
+function act(actor, skill, target) {
+    return target === undefined ? { actor, skill } : { actor, skill, target };
+}
+function unit(id, side, hp, maxHp, speed, available, rage = null) {
+    return { id, side, hp, maxHp, speed, skills: available, rage,
+        shield: 0, shieldExpireTurn: null, sealed: false, ward: false,
+        guardedBy: null, hasReturnBook: false, fallback: null };
+}
+function fixture(n) {
+    const sword = unit("sword", "ally", n < 3 ? 6 : 4, 6, 40, n === 1 ? ["stab"] : ["stab", "sweep"]);
+    const fox = unit("fox", "ally", 7, 7, n === 1 ? 90 : 50, n === 1 ? ["cleanse"] : ["cleanse", "guard"]);
+    fox.hasReturnBook = n >= 3;
+    const support = unit("support", "ally", n < 3 ? 5 : 3, 5, 60, n < 3 ? ["press", "ward"] : ["press", "ward", "ready"], n < 3 ? null : 1);
+    if (n >= 3)
+        support.fallback = { skill: "ward", target: "support" };
+    const s = { turn: 1, result: "ongoing", units: [sword],
+        fox: n === 2 ? null : { id: "fox", shiftsLeft: 1 },
+        encounter: { target: "", mustSurvive: ["sword"], lastTurn: n === 3 ? 1 : 2,
+            enemyTurns: [] } };
+    const c = s.encounter;
+    if (n === 1) {
+        s.units.push(fox, unit("sealer", "enemy", 4, 4, 70, ["seal"]));
+        c.target = "sealer";
+        c.enemyTurns = [[act("sealer", "seal", "sword")], [act("sealer", "seal", "sword")]];
+    }
+    else if (n === 2) {
+        const warden = unit("warden", "enemy", 9, 9, 30, ["ready", "jab"], 2);
+        warden.fallback = { skill: "jab", target: "sword" };
+        s.units.push(support, warden, unit("flag", "enemy", 6, 6, 20, ["flagHit"]));
+        c.target = "flag";
+        const row = [act("warden", "ready"), act("flag", "flagHit", "support")];
+        c.enemyTurns = [row, row];
+    }
+    else if (n === 3) {
+        s.units.push(support, fox, unit("blade", "enemy", 7, 7, 80, ["thrust"]), unit("mage", "enemy", 4, 4, 55, ["storm"]));
+        c.target = "mage";
+        c.mustSurvive.push("support");
+        c.enemyTurns = [[act("blade", "thrust", "support"), act("mage", "storm")]];
+    }
+    else {
+        s.units.push(support, fox, unit("blade", "enemy", 4, 4, 80, ["thrust", "spin"]), unit("sealer", "enemy", 6, 6, 70, ["seal", "runeHit"]));
+        c.target = "blade";
+        c.enemyTurns = [[act("blade", "thrust", "support"), act("sealer", "seal", "sword")],
+            [act("blade", "spin"), act("sealer", "runeHit", "sword")]];
+    }
+    return s;
+}
+
+</script>
+<script>
+(function startGame(){
+"use strict";
+const $ = id => document.getElementById(id);
+const names = { sword:"剑客", fox:"灵狐", support:"辅助", blade:"快刀", mage:"雷师", warden:"司盾使", flag:"旗手", sealer:"封师" };
+const glyphs = { sword:"剑", fox:"狐", support:"符", blade:"刀", mage:"雷", warden:"盾", flag:"旗", sealer:"封" };
+const moves = { stab:"直刺", sweep:"横扫", thrust:"突刺", storm:"落雷", spin:"旋刃", jab:"普攻", flagHit:"旗枪", runeHit:"符击", seal:"封印", press:"压怒", ward:"护身符", cleanse:"解封", guard:"护卫", ready:"预备群盾", groupShield:"群盾" };
+const specs = { stab:"单体 4", sweep:"全体各 2", press:"减 1 怒", ward:"下次减伤 2", cleanse:"解除封印", guard:"代受单击", ready:"3 怒开盾" };
+const titles = ["灵狐慢一步","这一刀别扫","这回要抢快","无提示复试"];
+const chapters = ["第一局","第二局","第三局","第四局"];
+const numerals = ["①","②","③","④"];
+const goals = ["两轮内击倒封师，剑客须存活。","两轮内击倒旗手，剑客须存活。","本轮击倒雷师，剑客与辅助须存活。","两轮内击倒主将快刀，剑客须存活。"];
+const teamNames = { ally:"我方", enemy:"敌方" };
+const completed = new Set();
+let stage, state, draft, shown, selected = null, last = null, playback = null;
+function availableTargets(u, skill){
+  const aim = skills[skill].aim;
+  if (aim === "allFoes" || aim === "selfTeam") return null;
+  return state.units.filter(t => {
+    if (!t.hp) return false;
+    if (aim === "ally") return t.side === u.side;
+    if (aim === "otherAlly") return t.side === u.side && t.id !== u.id;
+    return t.side !== u.side && (aim !== "foeWithRage" || t.rage !== null);
+  });
+}
+function orderFor(u, skill, preferred){
+  const targets = availableTargets(u, skill);
+  if (targets === null) return act(u.id, skill);
+  const target = targets.find(t => t.id === preferred) ?? targets[0];
+  return act(u.id, skill, target.id);
+}
+function initialDraft(){
+  const actions = state.units.filter(u => u.side === "ally" && u.hp > 0).map(u => {
+    let skill = u.skills[0];
+    if (u.skills.includes("ward")) skill = "ward";
+    if (u.skills.includes("guard")) skill = "guard";
+    return orderFor(u, skill, u.id === "sword" ? state.encounter.target : "sword");
+  });
+  return { actions };
+}
+function loadStage(n){
+  if ($("resultDialog").open) $("resultDialog").close();
+  stage = n;
+  state = fixture(n);
+  last = null; selected = null;
+  draft = initialDraft();
+  updatePrediction();
+}
+function updatePrediction(){
+  selected = null;
+  shown = simulateTurn(state, draft);
+  render();
+}
+function chosenFoxSpeed(){
+  if (!state.fox) return null;
+  if (draft?.foxStance) return draft.foxStance === "fast" ? 90 : 50;
+  return unitOf(state, state.fox.id).speed;
+}
+function name(id){ return names[id] ?? id; }
+function chip(label, tone){ return `<span class="chip ${tone}">${label}</span>`; }
+function tags(e){
+  const items = [];
+  if (e.isWasted) items.push(chip(e.outcome === "noSeal" ? "解封落空" : "目标倒地","warn"));
+  if (e.outcome === "sealed") items.push(chip("被封停招","dim"));
+  if (e.outcome === "actorDown") items.push(chip("倒地停招","dim"));
+  for (const h of e.hits) {
+    if (h.guardedBy) items.push(chip(`${name(h.guardedBy)}代受`,"guard"));
+    if (h.passiveTriggered) items.push(chip(`回气 +${h.rageGainedFromPassive}`,"guard"));
+  }
+  for (const c of e.intentChanges) {
+    const label = c.cause === "hit" && c.to === "groupShield" ? "喂怒预警"
+      : c.to === "groupShield" ? "怒满备盾" : "退回后备招";
+    items.push(chip(label,c.cause === "hit" ? "danger" : "guard"));
+  }
+  if (e.switchedToUltimate) items.push(chip("变招开盾","ult"));
+  return items.join("");
+}
+function detail(e){
+  const notes = [];
+  if (e.outcome === "noSeal") notes.push(`轮到${name(e.actor)}时，${name(e.target)}身上还没有封印。`);
+  if (e.outcome === "actorDown") notes.push("单位已倒地，本次行动取消。");
+  if (e.outcome === "targetDown") notes.push("目标已倒地，本次指令落空。");
+  if (e.outcome === "sealed") notes.push("封印仍在，本次行动取消。");
+  for (const h of e.hits){
+    const block = [h.wardBlocked ? `护身符抵 ${h.wardBlocked}` : "", h.shieldBlocked ? `护盾抵 ${h.shieldBlocked}` : ""].filter(Boolean);
+    notes.push(`${h.guardedBy ? `${name(h.guardedBy)}替${name(h.intendedTarget)}承伤` : name(h.actualTarget)}${block.length ? `（${block.join("，")}）` : ""}，实损 ${h.hpLost} 生命。`);
+    if (h.passiveTriggered) notes.push(`回气书触发，${name(h.passiveRecipient)}实际获得 ${h.rageGainedFromPassive} 怒。`);
+  }
+  for (const r of e.rageChanges) notes.push(`${name(r.unit)}怒气 ${r.before} → ${r.after}。`);
+  for (const c of e.intentChanges) notes.push(`${name(c.unit)}的预计招式由${moves[c.from]}改为${moves[c.to]}。`);
+  if (e.switchedToUltimate) notes.push(`因${e.switchSource.cause === "book" ? "护卫回气" : "受击涨怒"}，出手时改放群盾。`);
+  if (e.executedSkill === "groupShield") notes.push(`存活队友各获盾 3，保留至第 ${e.turn + 1} 轮末。`);
+  if (!notes.length) {
+    const effects = { cleanse:"封印已解除",guard:"受到灵狐护卫",ward:"下次伤害减 2",seal:"本轮被封印",press:"怒气已为 0" };
+    notes.push(`${e.target ? name(e.target) : ""}${effects[e.executedSkill] ?? moves[e.executedSkill]}。`);
+  }
+  return notes.join("");
+}
+function shortEffect(e){
+  if (e.hits.length) return e.hits.map(h => `${name(h.actualTarget)} −${h.hpLost}`).join(" · ");
+  if (e.executedSkill === "groupShield") return "存活队友各获盾 3";
+  if (e.executedSkill === "seal") return "封印至本轮末";
+  if (e.executedSkill === "press") return "压低目标怒气";
+  if (e.executedSkill === "guard") return "代受下次单体伤害";
+  if (e.executedSkill === "ward") return "下次伤害减 2";
+  return "解除本轮封印";
+}
+function renderTrack(){
+  const events = shown.timelineEvents;
+  const playing = playback !== null;
+  $("mode").textContent = playing ? `演出 ${playback.index+1} / ${events.length}`
+    : state.result === "ongoing" ? "实时预览" : "已结算";
+  $("skip").hidden = !playing;
+  $("track").style.setProperty("--events", String(events.length));
+  const scrollLeft = $("track").scrollLeft;
+  $("track").innerHTML = events.map((e,i) => {
+    const side = unitOf(state,e.actor).side;
+    const current = playing && playback.index === i;
+    const upcoming = playing && i > playback.index;
+    const phase = current ? "play-current" : upcoming ? "play-next" : playing ? "play-past" : "";
+    const move = moves[upcoming ? e.requestedSkill : e.executedSkill ?? e.requestedSkill];
+    const label = upcoming ? "" : tags(e);
+    const target = e.target && !upcoming ? ` → ${name(e.target)}` : "";
+    const note = upcoming ? "等待出手" : shortEffect(e);
+    return `<button id="event-${i}" class="event ${side} ${phase}" data-event="${i}" ${playing?"disabled":""} aria-pressed="${selected===i}" aria-label="查看${name(e.actor)}的${move}"><span class="event-meta"><span>${current?"正在行动":teamNames[side]}</span><span class="speed">速 ${e.speed}</span></span><span class="event-main"><b>${name(e.actor)}</b><span class="move">${move}${target}</span></span><span class="tags">${label || `<span class="event-note">${note}</span>`}</span></button>`;
+  }).join("");
+  const track = $("track");
+  track.scrollLeft = scrollLeft;
+  if (playing && track.scrollWidth > track.clientWidth){
+    const card = $(`event-${playback.index}`).getBoundingClientRect();
+    const bounds = track.getBoundingClientRect();
+    if (card.right > bounds.right-4) track.scrollLeft += card.right-bounds.right+5;
+    else if (card.left < bounds.left+4) track.scrollLeft -= bounds.left-card.left+5;
+  }
+  $("inspect").hidden = playing || selected === null;
+  if (!playing && selected !== null) $("inspect").textContent = detail(events[selected]);
+}
+function intentText(u, turn){
+  const row = state.encounter.enemyTurns[turn-1];
+  if (!row) return "本关末轮";
+  const a = row.find(x => x.actor === u.id);
+  if (!a) return "无行动";
+  if (a.skill === "ready") return `满 3 怒群盾；否则${moves[u.fallback.skill]} ${skills[u.fallback.skill].damage} → ${name(u.fallback.target)}`;
+  const rule = skills[a.skill];
+  return `${moves[a.skill]}${"damage" in rule ? ` ${rule.damage}` : ""} → ${a.target ? name(a.target) : "我方全体"}`;
+}
+function impactLabels(e){
+  const labels = new Map();
+  const add = (id, text, tone) => {
+    if (!labels.has(id)) labels.set(id,[]);
+    labels.get(id).push({text,tone});
+  };
+  if (e.outcome === "noSeal") add(e.actor,"解封落空！","warn");
+  else if (e.outcome === "sealed") add(e.actor,"被封，无法出手","warn");
+  else if (e.outcome === "actorDown") add(e.actor,"倒地，无法出手","dim");
+  else if (e.outcome === "targetDown") add(e.actor,"目标已倒地","dim");
+  else if (e.executedSkill === "seal") add(e.target,"被封印","danger");
+  else if (e.executedSkill === "cleanse") add(e.target,"封印解除！","guard");
+  else if (e.executedSkill === "guard") add(e.target,`${name(e.actor)}护卫`,"guard");
+  else if (e.executedSkill === "ward") add(e.target,"护身符生效","guard");
+  else if (e.executedSkill === "press" && !e.rageChanges.length) add(e.target,"怒气已为 0","dim");
+  if (e.executedSkill === "groupShield"){
+    const side = unitOf(state,e.actor).side;
+    for (const v of e.after.filter(v=>v.hp && unitOf(state,v.id).side===side)){
+      add(v.id, v.id===e.actor && e.switchedToUltimate ? "怒满变招开盾！" : `护盾 ${v.shield}`,"ult");
+    }
+  }
+  for (const h of e.hits){
+    if (h.guardedBy) add(h.actualTarget,`${name(h.guardedBy)}代受 −${h.hpLost}`,"guard");
+    else if (h.hpLost) add(h.actualTarget,`生命 −${h.hpLost}`,"danger");
+    if (h.shieldBlocked) add(h.actualTarget,`护盾抵 ${h.shieldBlocked}`,"ult");
+    if (h.wardBlocked) add(h.actualTarget,`护身抵 ${h.wardBlocked}`,"guard");
+    if (h.passiveTriggered) add(h.passiveRecipient,`回气 +${h.rageGainedFromPassive}`,"guard");
+  }
+  for (const r of e.rageChanges){
+    if (r.cause === "press" || r.cause === "hit") add(r.unit,`怒气 ${r.before} → ${r.after}`,r.cause==="hit"?"warn":"guard");
+  }
+  return labels;
+}
+function unitHTML(base,v,impact,acting){
+  const statuses=[];
+  if (!v.hp) statuses.push('<span class="status bad">倒地</span>');
+  if (v.sealed) statuses.push('<span class="status bad">封印中</span>');
+  if (v.ward) statuses.push('<span class="status">护身符</span>');
+  if (v.guardedBy) statuses.push(`<span class="status">${name(v.guardedBy)}护卫中</span>`);
+  if (base.hasReturnBook) statuses.push('<span class="status">回气书 · 代受回 2 怒</span>');
+  if (v.shield && stage !== 1) statuses.push(`<span class="status">盾 ${v.shield} · 至第 ${v.shieldExpireTurn} 轮末</span>`);
+  const anger = v.rage === null || stage === 1 ? "" : `<span class="rage">怒 ${v.rage}/3</span>`;
+  let intent="";
+  if (base.side==="enemy" && v.hp && state.result==="ongoing"){
+    const next = stage!==1 && state.turn<state.encounter.lastTurn
+      ? `<span><b>下轮</b>${intentText(base,state.turn+1)}</span>` : "";
+    intent = `<div class="intent"><span><b>本轮</b>${intentText(base,state.turn)}</span>${next}</div>`;
+  }
+  const effects = impact.map(x=>`<span class="feedback ${x.tone}">${x.text}</span>`).join("");
+  return `<article class="unit${v.hp?"":" down"}${acting?" acting":""}${impact.length?" struck":""}" data-unit="${base.id}"><div class="unit-title"><span class="unit-glyph" aria-hidden="true">${glyphs[base.id]}</span><span class="unit-name">${name(base.id)}</span><span class="u-speed">速 ${v.speed}</span><div class="statline"><span class="hp"><i aria-hidden="true"><b style="width:${100*v.hp/base.maxHp}%"></b></i>生命 ${v.hp}/${base.maxHp}</span>${anger}</div></div><div class="effects">${effects}</div><div class="statusline">${statuses.join("")}</div>${intent}</article>`;
+}
+function renderBoard(){
+  const i = playback?.index ?? selected;
+  const snap = i===null ? null : shown.timelineEvents[i];
+  const impacts = playback ? impactLabels(snap) : new Map();
+  $("boardMode").textContent = snap ? `${name(snap.actor)}行动后${playback?"":" · 逐步查看"}`
+    : state.result==="ongoing" ? "当前阵位" : "终局状态";
+  $("uninspect").hidden = selected===null || !!playback;
+  $("board").innerHTML = ["ally","enemy"].map(side=>{
+    const rows = state.units.filter(u=>u.side===side).map(u=>{
+      let v = snap ? snap.after.find(x=>x.id===u.id) : u;
+      if (!snap && state.result==="ongoing" && u.id===state.fox?.id) v={...v,speed:chosenFoxSpeed()};
+      return unitHTML(u,v,impacts.get(u.id)??[],!!playback && snap.actor===u.id);
+    });
+    return `<div class="team ${side}"><div class="team-head"><h3>${teamNames[side]}</h3></div>${rows.join("")}</div>`;
+  }).join("");
+}
+function renderOrders(){
+  const ended = state.result !== "ongoing";
+  const locked = playback !== null;
+  const fox = state.fox ? unitOf(state,state.fox.id) : null;
+  $("stance").hidden = !fox?.hp || ended;
+  if (!$("stance").hidden){
+    const speed = chosenFoxSpeed(), remaining = state.fox.shiftsLeft;
+    const segment = (key,value,label) => `<button id="stance-${key}" data-stance="${key}" aria-pressed="${speed===value}" ${locked || (!remaining && value!==fox.speed)?"disabled":""}>${label} ${value}</button>`;
+    $("stance").innerHTML = `<b>灵狐阵位</b><div class="switch" role="group" aria-label="灵狐阵位">${segment("fast",90,"快")}${segment("slow",50,"慢")}</div><small>${locked ? "本轮阵位已定" : `剩余 ${remaining} 次换位${speed!==fox.speed?" · 提交时使用":""}`}</small>`;
+  } else $("stance").replaceChildren();
+  if (ended){$("orders").innerHTML='<p class="terminal-label">点选时间轴，可回看每一步。</p>';return;}
+  $("orders").style.setProperty("--allies",draft.actions.length);
+  $("orders").innerHTML = draft.actions.map(a=>{
+    const u=unitOf(state,a.actor);
+    const buttons=u.skills.map(k=>{
+      const targets=availableTargets(u,k);
+      const noTarget=targets!==null && !targets.length;
+      return `<button class="choice" id="skill-${u.id}-${k}" data-actor="${u.id}" data-skill="${k}" aria-pressed="${k===a.skill}" ${locked||noTarget?"disabled":""}>${moves[k]}<small>${noTarget?"无目标":specs[k]}</small></button>`;
+    });
+    const available=availableTargets(u,a.skill);
+    const targets = available===null ? `<span class="scope">${a.skill==="ready"?"我方全体（不足 3 怒则护身）":"敌方全体"}</span>`
+      : available.map(t=>`<button class="choice target-choice" id="target-${u.id}-${t.id}" data-actor="${u.id}" data-target="${t.id}" aria-pressed="${a.target===t.id}" ${locked?"disabled":""}>${name(t.id)}</button>`).join("");
+    return `<div class="order"><h3 class="order-name">${name(u.id)}</h3><div class="choices" role="group" aria-label="${name(u.id)}招式"><span>招式</span>${buttons.join("")}</div><div class="choices" role="group" aria-label="${name(u.id)}目标"><span>目标</span>${targets}</div></div>`;
+  }).join("");
+}
+function lossReason(s){
+  const down = s.encounter.mustSurvive.filter(id=>unitOf(s,id).hp===0);
+  return down.length ? `${down.map(name).join("、")}倒地` : `轮次耗尽，${name(s.encounter.target)}仍有 ${unitOf(s,s.encounter.target).hp} 生命`;
+}
+function receiptText(item){
+  const from = item.before, to = item.out.nextState;
+  const changes = from.units.map(u => {
+    const v = unitOf(to,u.id);
+    if (!u.hp || u.hp===v.hp) return "";
+    return `${name(u.id)} ${u.hp}→${v.hp}`;
+  }).filter(Boolean);
+  if (item.out.battleResult === "win") changes.push(`${name(to.encounter.target)}被击倒`);
+  if (item.out.battleResult === "loss") changes.push(lossReason(to));
+  return changes.join(" · ") || "双方生命未变";
+}
+function renderReceipt(){
+  const box = $("receipt");
+  if (!last) { box.replaceChildren(); return; }
+  if (box.dataset.receipt === `${stage}-${last.before.turn}` && box.firstChild) return;
+  box.dataset.receipt = `${stage}-${last.before.turn}`;
+  box.innerHTML = `<details class="receipt flash"><summary>第 ${last.before.turn} 轮已结算 · ${receiptText(last)}</summary><ol>${last.out.timelineEvents.map(e=>`<li><b>${name(e.actor)} · ${moves[e.executedSkill??e.requestedSkill]}</b>　${detail(e)}</li>`).join("")}</ol></details>`;
+}
+function guideText(){
+  if(stage===1) return chosenFoxSpeed()===50
+    ? "现在封师先动，灵狐可以赶在剑客出刀前替他解封。"
+    : "灵狐太快了，赶在被封前就交了解封！试着把灵狐调成【慢 50】，等封师出手后再解封。";
+  if(stage===2){
+    if (state.turn>1 && unitOf(state,"flag").shield) return "旗手身上还有盾，这一刀要先打穿护盾，才伤得到他。";
+    const missing=3-unitOf(state,"warden").rage;
+    if (missing!==1) return `司盾使还差 ${missing} 怒才够开盾，看看横扫后他有多少怒气。`;
+    return "司盾使差 1 怒就能开全队群盾！注意别用横扫把他打满怒，或先用辅助【压怒】。";
+  }
+  return chosenFoxSpeed()===90
+    ? "灵狐现在比快刀先动，选【护卫】保护辅助，再让辅助【预备群盾】。"
+    : "快刀速度 80，比慢速灵狐快，开局就会秒掉辅助！试试把灵狐调成【快 90】抢先护卫，触发回气书帮辅助开盾。";
+}
+function render(){
+  const focus = document.activeElement?.id;
+  const playing=!!playback;
+  document.body.classList.toggle("playing",playing);
+  $("chapter").textContent=chapters[stage-1];
+  $("stageTitle").textContent=titles[stage-1];
+  $("goal").textContent=goals[stage-1];
+  $("round").innerHTML=`回合<strong>${String(state.turn).padStart(2,"0")}</strong> / ${String(state.encounter.lastTurn).padStart(2,"0")}`;
+  $("guide").hidden=stage===4 || playing || state.result!=="ongoing";
+  $("guideText").textContent=$("guide").hidden?"":guideText();
+  $("stageCount").textContent=`${String(stage).padStart(2,"0")} / 04`;
+  $("marks").innerHTML=titles.map((_,i)=>`<i class="${i+1===stage?"current":completed.has(i+1)?"done":""}"></i>`).join("");
+  $("stages").innerHTML="<span>关卡</span>"+titles.map((t,i)=>`<button id="stage-${i+1}" data-stage="${i+1}" aria-label="第 ${i+1} 关 ${t}" title="${t}" ${stage===i+1?'aria-current="step"':""} ${playing?"disabled":""}>${numerals[i]}</button>`).join("");
+  $("commit").textContent=playing?"行动中…":state.result==="ongoing"?"提交本轮":"查看结果";
+  $("commit").disabled=playing;
+  $("restart").disabled=playing;
+  $("receipt").hidden=playing;
+  renderTrack(); renderBoard(); renderOrders(); renderReceipt();
+  if (focus && document.activeElement===document.body) $(focus)?.focus({preventScroll:true});
+}
+function openResult(){
+  const win = state.result === "win", dlg = $("resultDialog");
+  $("resultStage").textContent = `${chapters[stage-1]} · ${titles[stage-1]}`;
+  $("resultTitle").textContent = win ? "本关胜利" : "本关失利";
+  $("resultTitle").className = win ? "win-title" : "loss-title";
+  const hp = state.units.filter(u=>u.side==="ally").map(u=>`${name(u.id)} ${u.hp}/${u.maxHp}`).join("　");
+  const reason = win ? `${name(state.encounter.target)}已被击倒。` : `${lossReason(state)}。`;
+  $("resultBody").innerHTML = `<p>第 ${state.turn} 轮 · ${reason}</p><p class="result-hp">${hp}</p>`;
+  $("resultActions").innerHTML = `<button id="result-next" class="${win?"primary":"secondary"}">${stage<4?"下一关":"返回第一关"}</button><button id="result-retry" class="${win?"secondary":"primary"}">重打本关</button><button id="result-close" class="linkbtn">查看战场</button>`;
+  if (!dlg.open) dlg.showModal();
+  $(win?"result-next":"result-retry").focus();
+}
+function finishPlayback(run){
+  if (playback!==run) return;
+  clearTimeout(run.timer);
+  last={before:state,out:shown};
+  state=shown.nextState;
+  playback=null; selected=null;
+  if (state.result==="ongoing"){
+    draft=initialDraft();
+    updatePrediction();
+  } else {
+    if (state.result==="win") completed.add(stage);
+    render(); openResult();
+  }
+}
+function submit(){
+  if (playback) return;
+  if (state.result!=="ongoing"){openResult();return;}
+  shown=commitTurn(state,draft);
+  selected=null;
+  const run={index:0,timer:null};
+  playback=run;
+  render();
+  // 先播第一步，每步（含最后一步）完整停留 700 ms。
+  const tick=()=>{
+    if (playback!==run) return;
+    if (run.index===shown.timelineEvents.length-1){finishPlayback(run);return;}
+    run.index++;
+    renderTrack(); renderBoard();
+    run.timer=setTimeout(tick,700);
+  };
+  const timeline=$("timeline");
+  if (timeline.getBoundingClientRect().top<0) timeline.scrollIntoView({block:"start",behavior:"instant"});
+  $("skip").focus({preventScroll:true});
+  run.timer=setTimeout(tick,700);
+}
+function onClick(event){
+  const b=event.target.closest("button");
+  if(!b || b.disabled) return;
+  if(playback){if(b.id==="skip")finishPlayback(playback);return;}
+  if(b.dataset.stage){loadStage(Number(b.dataset.stage));return;}
+  if(b.dataset.stance){draft.foxStance=b.dataset.stance;updatePrediction();return;}
+  if(b.dataset.actor){
+    const id=b.dataset.actor;
+    const i=draft.actions.findIndex(a=>a.actor===id);
+    const prev=draft.actions[i];
+    draft.actions[i]=b.dataset.skill ? orderFor(unitOf(state,id),b.dataset.skill,prev.target)
+      : act(id,prev.skill,b.dataset.target);
+    updatePrediction();return;
+  }
+  if(b.dataset.event!==undefined){const i=Number(b.dataset.event);selected=selected===i?null:i;render();return;}
+  switch(b.id){
+    case "uninspect": selected=null;render();break;
+    case "commit": submit();break;
+    case "restart": case "result-retry": loadStage(stage);break;
+    case "result-next": loadStage(stage%4+1);break;
+    case "result-close": $("resultDialog").close();break;
+  }
+}
+document.addEventListener("click",onClick);
+loadStage(1);
+})();
+</script>
+</body></html>

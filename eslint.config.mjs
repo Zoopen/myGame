@@ -4,7 +4,14 @@ import tseslint from 'typescript-eslint';
 import imports from './tools/eslint/workspace-imports.mjs';
 
 export default defineConfig([
-  globalIgnores(['**/node_modules/**', '.pnpm-store/**', '**/dist/**', 'coverage/**']),
+  globalIgnores([
+    '**/node_modules/**',
+    '.pnpm-store/**',
+    '**/dist/**',
+    'coverage/**',
+    // game-01 原型源码只作参考，不参与构建与检查。
+    'docs/reference/**',
+  ]),
   js.configs.recommended,
   { files: ['**/*.ts'], extends: [tseslint.configs.recommended] },
   {

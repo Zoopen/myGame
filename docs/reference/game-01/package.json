@@ -1,0 +1,21 @@
+{
+  "name": "shanhai-lingqi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test:core": "node scripts/check-core.mjs",
+    "typecheck": "tsc --noEmit && tsc -p src/core/tsconfig.json",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "extract:assets": "node scripts/extract-assets.mjs"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.3.0"
+  }
+}

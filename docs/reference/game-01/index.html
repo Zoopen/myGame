@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#183f3a" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23285447' d='m2 4 12 6 4 0 12-6-3 16-11 10L5 20Z'/%3E%3C/svg%3E" />
+    <title>山海灵契 · 灵兽游记</title>
+  </head>
+  <body>
+    <svg class="symbank" aria-hidden="true"><defs id="defs"></defs></svg>
+    <header class="mast">
+      <div class="mast-in wrap">
+        <div class="brand">
+          <svg viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 2 43 13v22L24 46 5 35V13Z" stroke="#d9b778" fill="none" />
+            <path d="M12 12l11 7 4-1 10-7-2 15-11 12-12-12z" fill="#e3be7b" />
+            <path d="m13 20 10 6-3 6-6-7m21-5-9 6 3 6 6-7" fill="#285447" />
+            <path d="m21 32 3 3 3-3" fill="#285447" /></svg
+          ><strong>山海灵契</strong>
+        </div>
+        <nav class="nav" id="nav" aria-label="主导航"></nav>
+        <div class="mast-tools">
+          <button class="sound-toggle" id="sound-btn" data-act="sound" aria-label="音效" aria-pressed="false">音效关</button>
+          <div class="wallet" id="wallet"></div>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div id="heading"></div>
+      <div id="view"></div>
+      <footer class="foot">
+        <span id="save-status"></span>
+        <button data-act="reset">重置存档</button>
+      </footer>
+    </main>
+    <dialog id="dialog"><div id="dialog-body"></div></dialog>
+    <div id="toast" class="toast" role="status"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
