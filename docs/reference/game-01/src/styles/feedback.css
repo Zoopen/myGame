@@ -1,0 +1,91 @@
+.mast-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: auto;
+}
+.sound-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid #78938588;
+  border-radius: 6px;
+  background: #244a41;
+  color: #d6e2cd;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.sound-toggle .icon { width: 17px; height: 17px; }
+.sound-toggle[aria-pressed="true"] { color: #ffe2a1; border-color: #c7ab70; }
+@media (max-width: 900px) {
+  .sound-toggle span { display: none; }
+}
+@media (max-width: 365px) {
+  .mast-tools { gap: 3px; }
+  .sound-toggle { padding: 3px 5px; }
+}
+.unit.hitstop .bod, .unit.hitstop .bod *, .unit.hitstop .bod::before, .unit.hitstop .bod::after {
+  animation-play-state: paused !important;
+}
+.unit.dead.hitstop { opacity: 1; filter: none; }
+.unit .sprite { transform-origin: 50% 90%; }
+#tide-shell {
+  border-left: 1px solid #d9b77888;
+  padding-left: 4px;
+  color: #ffe5a0;
+}
+.field .unit .sprite.hit-flash { filter: brightness(0) invert(1); }
+.game-vfx {
+  z-index: 23;
+  display: block;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.game-vfx canvas, .game-vfx svg { display: block; width: 100%; height: auto; }
+.game-vfx svg { filter: drop-shadow(0 1px 3px var(--ink)); }
+.vfx_slash svg { animation: ink-slash var(--vfx-time) both; }
+.vfx_magic svg { animation: ink-seal var(--vfx-time) both; }
+.vfx_crit svg { animation: ink-star var(--vfx-time) both; }
+.vfx_buff svg { animation: ink-rise var(--vfx-time) both; }
+.vfx_crit svg { overflow: visible; }
+.vfx-shard { animation: ink-shard var(--vfx-time) ease-out both; }
+.vfx-dew { animation: ink-dew var(--vfx-time) ease-in both; }
+.vfx-dew:nth-of-type(2) { animation-duration: calc(var(--vfx-time) * .80); }
+@keyframes ink-shard {
+  from { opacity: 0; transform: translateY(14px); }
+  22% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-26px); }
+}
+@keyframes ink-dew {
+  from { opacity: .25; transform: translateY(5px); }
+  35% { opacity: 1; }
+  to { opacity: 0; transform: translateY(-21px); }
+}
+@keyframes ink-slash {
+  from { transform: translate(-7%, 8%) rotate(-18deg) scale(.65); opacity: .85; }
+  30% { transform: scale(1.08); opacity: 1; }
+  to { transform: translate(9%, -5%) rotate(8deg) scale(1.04); opacity: 0; }
+}
+@keyframes ink-seal {
+  from { transform: scale(0.55, .21) rotate(-35deg); opacity: .65; }
+  32% { opacity: 1; }
+  to { transform: scale(1.10, .42) rotate(65deg); opacity: 0; }
+}
+@keyframes ink-star {
+  from { transform: rotate(-16deg) scale(.42); opacity: 1; }
+  32% { transform: rotate(-2deg) scale(1.12); opacity: 1; }
+  to { transform: rotate(7deg) scale(1.24); opacity: 0; }
+}
+@keyframes ink-rise {
+  from { transform: translateY(14%) scale(.83); opacity: .7; }
+  28% { opacity: 1; }
+  to { transform: translateY(-28%) scale(1.08); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-vfx svg { animation-name: ink-fade; }
+  .vfx-shard, .vfx-dew { animation: none; }
+}
+@keyframes ink-fade { to { opacity: 0; } }

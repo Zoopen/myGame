@@ -1,15 +1,17 @@
 // 把本地美术复制为美术包，仅供本机试玩。来源有两个，后者覆盖前者：
-// 1. 原型《山海灵契》（game-01）的立绘与场景；
+// 1. 原型《山海灵契》（原 game-01）的立绘与场景，已搬到 art/prototype/assets/；
 // 2. art/incoming/ 下按 ID 命名的新图（docs/art-bible.md 第 6 节），立绘一律面朝左侧。
-// 产物在 apps/client/public/art-local/，两处都被 .gitignore 忽略，不进入仓库（AGENTS.md 规则 8）。
-// 用法：pnpm art:import [原型目录，默认 ../game-01]
+// 产物在 apps/client/public/art-local/，这几处都被 .gitignore 忽略，不进入仓库（AGENTS.md 规则 8）。
+// 用法：pnpm art:import [原型目录，默认 art/prototype；也接受带 public/assets/ 的旧原型目录]
 import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const source = resolve(root, process.argv[2] ?? '../game-01');
-const assets = join(source, 'public/assets');
+const source = resolve(root, process.argv[2] ?? 'art/prototype');
+const assets = existsSync(join(source, 'assets'))
+  ? join(source, 'assets')
+  : join(source, 'public/assets');
 const incoming = join(root, 'art/incoming');
 const target = join(root, 'apps/client/public/art-local');
 
@@ -34,7 +36,7 @@ if (!existsSync(assets) && !existsSync(incoming)) {
   process.exit(1);
 }
 const manifest = {
-  source: 'local only: game-01 prototype + art/incoming',
+  source: 'local only: art/prototype + art/incoming',
   units: {} as Record<string, { src: string; facing: string }>,
   scenes: {} as Record<string, { src: string }>,
 };
