@@ -51,7 +51,16 @@
 .proto button {
   cursor: pointer;
 }
-.proto button:not(.zone, .pet-card, .weapon, .tabs button, .part-tabs button, .palette button) {
+.proto
+  button:not(
+    .zone,
+    .pet-card,
+    .weapon,
+    .tabs button,
+    .part-tabs button,
+    .palette button,
+    .sound-toggle
+  ) {
   padding: 8px 16px;
   border: 1px solid var(--teal);
   border-radius: 8px;

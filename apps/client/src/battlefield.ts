@@ -1,8 +1,19 @@
-import { Application, Assets, Container, Graphics, Sprite, Text } from 'pixi.js';
+import {
+  Application,
+  Assets,
+  ColorMatrixFilter,
+  Container,
+  Graphics,
+  GraphicsPath,
+  Sprite,
+  Text,
+} from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import type { BattleState, Element, RoundEvent, Side, Slot, Unit } from '@wanlinglu/battle-core';
 import type { Tables } from '@wanlinglu/data';
 import type { ArtPack } from './art.ts';
+import { createCueReader, impactTiming } from './impact.ts';
+import type { Cue, VfxId } from './impact.ts';
 import { statusName } from './event-text.ts';
 import { bossTelegraphs } from './telegraph.ts';
 import { elementColors, iconSvg, statusIcon } from './icons.ts';
@@ -150,6 +161,8 @@ interface UnitView {
   home: { x: number; y: number };
   phase: number;
   dying: boolean;
+  /** 受击挤压，与待机呼吸相乘。 */
+  squash: { x: number; y: number };
 }
 
 interface Tween {
@@ -157,6 +170,8 @@ interface Tween {
   duration: number;
   update(t: number): void;
   done?(): void;
+  /** 属于某个单位的姿势动画，顿帧时暂停。 */
+  owner?: string;
 }
 
 function text(value: string, size: number, fill: number, weight = '700') {
@@ -182,6 +197,8 @@ export interface Battlefield {
   render(next: BattleState, event?: RoundEvent, playbackSpeed?: 1 | 2): void;
   mark(targets: readonly string[], actorId?: string): void;
   onPick(handler: (unitId: string) => void): void;
+  /** 每个带视听反馈的事件回调一次，用来播放音效。 */
+  onCue(handler: (cue: Cue) => void): void;
   destroy(): void;
 }
 
@@ -233,9 +250,21 @@ export async function createBattlefield(
   let clock = 0;
   let marks: { targets: readonly string[]; actorId?: string } = { targets: [] };
   let pick: ((unitId: string) => void) | undefined;
+  let cueHandler: ((cue: Cue) => void) | undefined;
+  const readCue = createCueReader(tables);
+  // 顿帧剩余的真实毫秒数、闪白剩余的绘制帧数，按单位记录。
+  const holds = new Map<string, number>();
+  const flashes = new Map<string, number>();
+  const white = new ColorMatrixFilter();
+  white.matrix = [0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0];
 
-  function animate(duration: number, update: (t: number) => void, done?: () => void) {
-    tweens.push({ elapsed: 0, duration, update, done });
+  function animate(
+    duration: number,
+    update: (t: number) => void,
+    done?: () => void,
+    owner?: string,
+  ) {
+    tweens.push({ elapsed: 0, duration, update, done, owner });
   }
 
   function drawBackdrop() {
@@ -372,6 +401,7 @@ export async function createBattlefield(
       home: { x: 0, y: 0 },
       phase: unit.slot * 1.3 + (unit.side === 'enemy' ? 0.7 : 0),
       dying: false,
+      squash: { x: 1, y: 1 },
     };
   }
 
@@ -554,39 +584,180 @@ export async function createBattlefield(
           actor.root.position.set(x + dx * k, y + dy * k);
         },
         () => actor.root.position.set(x, y),
+        actorId,
       );
     } else {
-      animate(380, (t) => actor.root.position.set(x, y - Math.sin(Math.PI * t) * 18));
+      animate(
+        380,
+        (t) => actor.root.position.set(x, y - Math.sin(Math.PI * t) * 18),
+        undefined,
+        actorId,
+      );
     }
   }
 
-  function hit(unitId: string, crit: boolean) {
-    const view = views.get(unitId);
-    if (!view) return;
-    view.body.tint = 0xff7a6a;
-    const { x } = view.home;
+  // 命中节奏（移植自原型）：攻受双方顿帧，目标闪白并挤压回弹，重击再震屏。
+  function strike(cue: Cue) {
+    const target = cue.unitId ? views.get(cue.unitId) : undefined;
+    if (!target) return;
+    const hold = impactTiming.hitstopMs / speed;
+    holds.set(target.unit.id, hold);
+    if (cue.sourceId && views.has(cue.sourceId)) holds.set(cue.sourceId, hold);
+    flashes.set(target.unit.id, Math.max(1, Math.round(impactTiming.flashFrames / speed)));
+    if (reduceMotion) return;
+    const { squashX, squashY } = impactTiming;
     animate(
-      crit ? 320 : 240,
+      impactTiming.recoveryMs,
       (t) => {
-        view.body.x = Math.sin(t * Math.PI * 6) * (crit ? 9 : 6) * (1 - t);
-        if (t > 0.5) view.body.tint = 0xffffff;
+        // 1.22 × 0.80 → 0.96 × 1.05（2/3 处）→ 1 × 1。
+        const [x, y] =
+          t < 2 / 3
+            ? [squashX + (0.96 - squashX) * (t * 1.5), squashY + (1.05 - squashY) * (t * 1.5)]
+            : [0.96 + 0.04 * ((t - 2 / 3) * 3), 1.05 - 0.05 * ((t - 2 / 3) * 3)];
+        target.squash = { x, y };
+        target.body.scale.set(x, y);
       },
       () => {
-        view.body.x = 0;
-        view.body.tint = 0xffffff;
-        view.root.x = x;
+        target.squash = { x: 1, y: 1 };
+        target.body.scale.set(1);
       },
     );
-    if (crit && !reduceMotion) {
+    if (cue.rhythm === 'heavy') {
       animate(
-        220,
+        impactTiming.shakeMs,
         (t) => {
-          app.stage.x = (Math.random() - 0.5) * 8 * (1 - t);
-          app.stage.y = (Math.random() - 0.5) * 6 * (1 - t);
+          const angle = Math.random() * Math.PI * 2;
+          const radius = impactTiming.shakePx * (1 - t);
+          app.stage.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius);
         },
         () => app.stage.position.set(0, 0),
       );
     }
+  }
+
+  // 水墨特效，按原型的 SVG 造型在 100 × 100 画布里绘制；ink 为墨色，light 为亮边。
+  const vfxStyle: Record<VfxId, { ink: number; light: number; ms: number }> = {
+    slash: { ink: 0xa0e6c4, light: 0xfff5c8, ms: (8 / 24) * 1000 },
+    magic: { ink: 0x5fdac5, light: 0xffdc89, ms: (12 / 24) * 1000 },
+    crit: { ink: 0xf99a47, light: 0xfff5ae, ms: (10 / 30) * 1000 },
+    buff: { ink: 0x82e9b0, light: 0xfff2b6, ms: (12 / 24) * 1000 },
+  };
+  const path = (d: string) => new GraphicsPath(d);
+
+  function drawVfx(id: VfxId) {
+    const { ink, light } = vfxStyle[id];
+    const g = new Graphics();
+    const shards: Container[] = [];
+    switch (id) {
+      case 'slash':
+        g.path(path('M4 85Q25 28 96 13Q44 34 17 77Z')).fill(ink);
+        g.path(path('M5 84Q38 26 98 13Q40 35 5 84Z')).fill(light);
+        g.path(path('M23 83Q49 46 81 37M9 62l14-19')).stroke({ color: light, width: 2 });
+        break;
+      case 'magic':
+        g.circle(50, 50, 43).stroke({ color: ink, width: 2 });
+        g.circle(50, 50, 37).stroke({ color: ink, width: 2, alpha: 0.6 });
+        g.path(path('m50 10 35 59H15Zm0 80L15 31h70Z')).stroke({ color: ink, width: 2 });
+        g.path(
+          path('m50 2 3 7-3 7-3-7Zm48 48-7 3-7-3 7-3ZM50 98l-3-7 3-7 3 7ZM2 50l7-3 7 3-7 3Z'),
+        ).fill(light);
+        g.circle(50, 50, 4).fill(light);
+        break;
+      case 'crit':
+        g.path(
+          path(
+            'm48 3 8 33 22-21-11 26 31-4-27 18 18 19-30-9-5 31-11-30-26 18 13-26L2 53l29-10-12-25 24 19Z',
+          ),
+        ).fill(ink);
+        g.path(path('m54 12 3 29 26-10-21 20 18 12-25-4-8 25-3-26-27 5 23-14-9-19 16 13Z')).fill(
+          light,
+        );
+        g.circle(50, 50, 5).fill(0xffffff);
+        for (const angle of [8, 67, 123, 186, 243, 307]) {
+          const spoke = new Container();
+          spoke.pivot.set(50, 50);
+          spoke.position.set(50, 50);
+          spoke.angle = angle;
+          spoke.addChild(new Graphics().path(path('m49 26 1-9 2 9-2 4Z')).fill(light));
+          shards.push(spoke);
+        }
+        break;
+      case 'buff':
+        g.path(
+          path('m30 28 3 9 7 3-7 3-3 10-3-10-7-3 7-3Zm38-16 2 7 6 2-6 3-2 7-2-7-6-3 6-2Z'),
+        ).fill(light);
+        g.circle(53, 56, 2.6).circle(20, 65, 1.8).circle(75, 53, 1.4).fill(light);
+        g.path(path('M27 90q-8-15 0-32m23 29q-5-19 4-44m16 33q8-14 5-27')).stroke({
+          color: ink,
+          width: 2.6,
+          cap: 'round',
+        });
+        break;
+    }
+    const art = new Container();
+    art.pivot.set(50, 50);
+    art.addChild(g, ...shards);
+    return { art, shards };
+  }
+
+  function burst(id: VfxId, unitId: string, sourceId?: string) {
+    const view = views.get(unitId);
+    if (!view) return;
+    const scale = view.root.scale.y;
+    const height = view.bodyHeight * scale;
+    const size = Math.max(70, height * (id === 'crit' ? 1.5 : 1.25));
+    // 外层负责位置与（法阵的）贴地压扁，内层负责旋转，对应原型 CSS 的 scale() rotate()。
+    const ground = new Container();
+    const { art, shards } = drawVfx(id);
+    ground.addChild(art);
+    const feet = id === 'magic';
+    ground.position.set(view.home.x, view.home.y - (feet ? 1 : height * 0.55));
+    // 刀光从出手者一侧划向目标。
+    const source = sourceId ? views.get(sourceId) : undefined;
+    const mirror = source && source.home.x > view.home.x ? -1 : 1;
+    const unit = size / 100;
+    effects.addChild(ground);
+    const keyframe = (t: number) => {
+      if (reduceMotion) {
+        ground.scale.set(unit * mirror, feet ? unit * 0.38 : unit);
+        art.alpha = 1 - t;
+        return;
+      }
+      const peak = (at: number, from: number, to: number) =>
+        t < at ? from + ((1 - from) * t) / at : to;
+      switch (id) {
+        case 'slash': {
+          const k = ease(t);
+          const s = t < 0.3 ? 0.65 + (1.08 - 0.65) * (t / 0.3) : 1.08 - 0.04 * k;
+          ground.scale.set(unit * s * mirror, unit * s);
+          art.angle = -18 + 26 * k;
+          art.position.set((-7 + 16 * k) * mirror, 8 - 13 * k);
+          art.alpha = t < 0.3 ? 0.85 + 0.5 * t : 1 - (t - 0.3) / 0.7;
+          break;
+        }
+        case 'magic':
+          ground.scale.set(unit * (0.55 + 0.55 * t), unit * (0.21 + 0.21 * t));
+          art.angle = -35 + 100 * t;
+          art.alpha = peak(0.32, 0.65, 1 - (t - 0.32) / 0.68);
+          break;
+        case 'crit': {
+          const s =
+            t < 0.32 ? 0.42 + (1.12 - 0.42) * (t / 0.32) : 1.12 + 0.12 * ((t - 0.32) / 0.68);
+          ground.scale.set(unit * s);
+          art.angle = t < 0.32 ? -16 + 14 * (t / 0.32) : -2 + 9 * ((t - 0.32) / 0.68);
+          art.alpha = t < 0.32 ? 1 : 1 - (t - 0.32) / 0.68;
+          for (const spoke of shards) spoke.children[0].y = 14 - 40 * ease(t);
+          break;
+        }
+        case 'buff':
+          ground.scale.set(unit * (0.83 + 0.25 * t));
+          art.y = 14 - 42 * t;
+          art.alpha = peak(0.28, 0.7, 1 - (t - 0.28) / 0.72);
+          break;
+      }
+    };
+    keyframe(0);
+    animate(vfxStyle[id].ms, keyframe, () => ground.destroy(destroyOwned));
   }
 
   function retire(unitId: string) {
@@ -611,8 +782,25 @@ export async function createBattlefield(
   app.ticker.add((ticker) => {
     const ms = ticker.deltaMS * speed;
     clock += ticker.deltaMS / 1000;
+    for (const [id, left] of [...holds]) {
+      if (left > ticker.deltaMS) holds.set(id, left - ticker.deltaMS);
+      else holds.delete(id);
+    }
+    // 闪白按实际绘制帧计数，高刷新率屏幕也只闪设定的帧数。
+    for (const [id, left] of [...flashes]) {
+      const view = views.get(id);
+      if (!view) flashes.delete(id);
+      else if (left > 0) {
+        view.body.filters = [white];
+        flashes.set(id, left - 1);
+      } else {
+        view.body.filters = [];
+        flashes.delete(id);
+      }
+    }
     for (let i = tweens.length - 1; i >= 0; i--) {
       const tween = tweens[i];
+      if (tween.owner && holds.has(tween.owner)) continue;
       tween.elapsed += ms;
       const t = Math.min(1, tween.elapsed / tween.duration);
       tween.update(t);
@@ -624,9 +812,12 @@ export async function createBattlefield(
     if (reduceMotion) return;
     // 待机呼吸：轻微上下伸缩，各单位错开相位。
     for (const view of views.values()) {
-      if (!view.unit.alive) continue;
+      if (!view.unit.alive || holds.has(view.unit.id)) continue;
       const breath = Math.sin(clock * 2.4 + view.phase);
-      view.body.scale.set(1 + breath * 0.012, 1 - breath * 0.018);
+      view.body.scale.set(
+        (1 + breath * 0.012) * view.squash.x,
+        (1 - breath * 0.018) * view.squash.y,
+      );
       for (const c of view.badge.children) c.y = -Math.abs(Math.sin(clock * 3)) * 4;
     }
   });
@@ -651,6 +842,9 @@ export async function createBattlefield(
       views.clear();
       for (const child of effects.removeChildren()) child.destroy(destroyOwned);
       tweens.length = 0;
+      holds.clear();
+      flashes.clear();
+      app.stage.position.set(0, 0);
       marks = { targets: [] };
       drawBackdrop();
     },
@@ -662,6 +856,12 @@ export async function createBattlefield(
       state = next;
       sync(next);
       if (!event) return;
+      const cue = readCue(event, next);
+      if (cue) {
+        if (cue.rhythm !== 'accent') strike(cue);
+        if (cue.vfx && cue.unitId) burst(cue.vfx, cue.unitId, cue.sourceId);
+        cueHandler?.(cue);
+      }
       switch (event.t) {
         case 'RoundStart':
           marks = { targets: [] };
@@ -672,9 +872,6 @@ export async function createBattlefield(
           marks = { targets: [], actorId: event.actorId };
           for (const view of views.values()) drawRing(view);
           lunge(event.actorId, 'targetId' in event.cmd ? event.cmd.targetId : undefined);
-          break;
-        case 'Damage':
-          hit(event.targetId, event.crit);
           break;
         case 'Death':
           retire(event.unitId);
@@ -698,6 +895,9 @@ export async function createBattlefield(
     },
     onPick(handler) {
       pick = handler;
+    },
+    onCue(handler) {
+      cueHandler = handler;
     },
     destroy() {
       observer.disconnect();
