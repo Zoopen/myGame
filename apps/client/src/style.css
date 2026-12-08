@@ -100,6 +100,22 @@ h1 {
   font-size: 13px;
   text-decoration: none;
 }
+.sound-toggle {
+  margin-left: auto;
+  padding: 5px 11px;
+  border: 1px solid rgb(201 148 69 / 0.55);
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(245 241 230 / 0.7);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sound-toggle[aria-pressed='true'] {
+  color: #ffe2a1;
+  border-color: var(--gold);
+}
 .view-nav a[aria-current='page'] {
   background: rgb(245 241 230 / 0.14);
   color: var(--paper);

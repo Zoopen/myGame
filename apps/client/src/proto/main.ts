@@ -6,6 +6,7 @@ import { loadArt } from '../art.ts';
 import type { ArtPack } from '../art.ts';
 import { createBattlefield } from '../battlefield.ts';
 import { RoundPlayback } from '../playback.ts';
+import { createSoundPlayer, mountSoundControls } from '../sound.ts';
 import { cachedDye, dyeImage, hasParts, swatchColor } from './dye-render.ts';
 import type { PartColor } from './dye.ts';
 import { foxDataUrl } from './vector-fox.ts';
@@ -207,6 +208,9 @@ function renderPurse() {
   );
 }
 
+const sound = createSoundPlayer();
+mountSoundControls(sound, document.getElementById('sound-toggle') as HTMLButtonElement);
+
 // ——— 揭晓动画：神兽、礼品宠、变异、极品灵器 ———
 let revealQueue = Promise.resolve();
 function reveal(title: string, subtitle: string, figure: Node, tone: 'gold' | 'jade' | 'violet') {
@@ -228,6 +232,7 @@ function reveal(title: string, subtitle: string, figure: Node, tone: 'gold' | 'j
           ),
         );
         host.hidden = false;
+        sound.play('sfx_success');
         const done = () => {
           host.hidden = true;
           host.replaceChildren();
@@ -334,6 +339,7 @@ async function watchBattle() {
     });
     const zone = cfg.zones.find((z) => z.id === zoneId)!;
     field.setStage(zone.scene);
+    field.onCue((cue) => sound.play(cue.sound, cue.pitch));
     const battle = fight(zoneId);
     let skipped = false;
     const playback = new RoundPlayback({
@@ -885,6 +891,7 @@ function petDetail(pet: Pet) {
             disabled: save.items.marrow < cfg.aptitude.washCost.marrow,
             onclick: () => {
               const result = wash(save, pet.id, tables);
+              sound.play('sfx_reroll');
               washCandidate = { petId: pet.id, result };
               persist();
               if (result.mutant) {
@@ -1076,6 +1083,7 @@ function forgeView() {
           disabled: !can,
           onclick: () => {
             const w = forge(save);
+            sound.play('sfx_reroll');
             selectedWeapon = w.id;
             persist();
             if (w.perfect || w.tier === 'shen') {
@@ -1116,6 +1124,7 @@ function forgeView() {
                 disabled: save.items.lingshi < enhanceCost(weapon),
                 onclick: () => {
                   const result = enhance(save, weapon.id, tables);
+                  if (result.success) sound.play('sfx_success');
                   persist();
                   render();
                   const msg = document.getElementById('enhance-msg');

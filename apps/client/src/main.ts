@@ -10,6 +10,7 @@ import { createDemo, demoStageId, resolveDemoRound } from './demo.ts';
 import { describeEvent } from './event-text.ts';
 import { bossTelegraphs } from './telegraph.ts';
 import { RoundPlayback } from './playback.ts';
+import { createSoundPlayer, mountSoundControls } from './sound.ts';
 
 function element<T extends HTMLElement = HTMLElement>(id: string) {
   return document.getElementById(id) as T;
@@ -42,6 +43,9 @@ async function init() {
   const art = await loadArt();
   document.body.classList.toggle('has-art', art.units.size > 0);
   const field = await createBattlefield(element('board'), tables, art);
+  const sound = createSoundPlayer();
+  mountSoundControls(sound, element<HTMLButtonElement>('sound-toggle'));
+  field.onCue((cue) => sound.play(cue.sound, cue.pitch));
   let state: BattleState;
   let initialSeed: number;
   let playing = false;
